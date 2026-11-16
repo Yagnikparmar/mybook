@@ -792,7 +792,7 @@ function quoteView(){
   const act=ql.filter(q=>!q.archived),arc=ql.filter(q=>q.archived);
   cnt.textContent=act.length+' saved · '+arc.length+' archived · press and hold a quote to reorder';
   const empty='<div class="empty">Nothing here yet. Tap + to save a quote.</div>';
-  const seg=`<div class="hbar"><div class="seg">${[['swipe','Scroll'],['list','List'],['arc','Archived '+arc.length]].map(s=>`<button class="${qv===s[0]?'a':''}" data-a="qv" data-qv="${s[0]}">${s[1]}</button>`).join('')}</div>${qv==='swipe'?`<div class="zm"><button data-a="qzm" data-z="1" aria-label="Zoom out">−</button><b>${Math.round(100/qz)}%</b><button data-a="qzm" data-z="-1" aria-label="Zoom in">+</button></div>`:''}</div>`;
+  const seg=`<div class="hbar"><div class="seg">${[['list','List'],['swipe','Scroll'],['arc','Archived '+arc.length]].map(s=>`<button class="${qv===s[0]?'a':''}" data-a="qv" data-qv="${s[0]}">${s[1]}</button>`).join('')}</div>${qv==='swipe'?`<div class="zm"><button data-a="qzm" data-z="1" aria-label="Zoom out">−</button><b>${Math.round(100/qz)}%</b><button data-a="qzm" data-z="-1" aria-label="Zoom in">+</button></div>`:''}</div>`;
   let b;
   if(qv==='swipe'){
     qi=Math.min(qi,Math.max(0,act.length-1));
