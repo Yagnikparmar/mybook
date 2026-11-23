@@ -218,7 +218,7 @@ try{todos=JSON.parse(localStorage.getItem('mybook.todos')||'[]')}catch(e){}
 let ds=[];try{ds=JSON.parse(localStorage.getItem('mybook.sessions')||'[]')}catch(e){}
 let hb={cols:[],data:{}},hv='day',hday=null,hm=new Date();try{const r=JSON.parse(localStorage.getItem('mybook.habits')||'null');if(r&&Array.isArray(r.cols))hb=r}catch(e){}
 let gl=[],gv='active',gcur=null;try{const r=JSON.parse(localStorage.getItem('mybook.goals')||'[]');if(Array.isArray(r))gl=r}catch(e){}
-let ql=[],qv='swipe',qi=0,im={};
+let ql=[],qv='list',qi=0,im={};
 try{const r=JSON.parse(localStorage.getItem('mybook.quotes')||'[]');if(Array.isArray(r))ql=r}catch(e){}
 let imReady=false;
 const save=()=>{try{localStorage.setItem('mybook.todos',JSON.stringify(todos));localStorage.setItem('mybook.sessions',JSON.stringify(ds));localStorage.setItem('mybook.habits',JSON.stringify(hb));localStorage.setItem('mybook.goals',JSON.stringify(gl));localStorage.setItem('mybook.quotes',JSON.stringify(ql))}catch(e){}};
@@ -351,7 +351,7 @@ document.addEventListener('click',e=>{
   else if(a==='gcancel')closeMod();
       else if(a==='qv'){qv=el.dataset.qv;render()}
   else if(a==='qnew')qNew();
-  else if(a==='qadd'){const x=document.getElementById('qx').value.trim();if(!x)return;ql.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:x,author:document.getElementById('qau').value.trim(),created:document.getElementById('qcr').value||dk(),createdAt:new Date().toISOString(),archived:null});qi=0;qv='swipe';save();closeMod();render();toast('Quote saved')}
+  else if(a==='qadd'){const x=document.getElementById('qx').value.trim();if(!x)return;ql.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:x,author:document.getElementById('qau').value.trim(),created:document.getElementById('qcr').value||dk(),createdAt:new Date().toISOString(),archived:null});qi=0;if(qv==='arc')qv='list';save();closeMod();render();toast('Quote saved')}
   else if(a==='qopen'){const q=ql.find(x=>x.id===el.dataset.id);if(q)qMod(q)}
   else if(a==='qsv'){const q=ql.find(x=>x.id===el.dataset.id);if(q){const x=document.getElementById('qx').value.trim();if(x)q.text=x;q.author=document.getElementById('qau').value.trim();const c=document.getElementById('qcr').value;if(c)q.created=c;const r=document.getElementById('qar');if(r&&r.value)q.archived=r.value;save();closeMod();render()}}
   else if(a==='qarc'){const q=ql.find(x=>x.id===el.dataset.id);if(q){q.archived=dk();save();closeMod();render();toast('Quote archived')}}
@@ -698,7 +698,7 @@ document.addEventListener('touchend',e=>{if(!hsOn)return;hsOn=false;const dx=e.c
 let mp=false,ign=0,hmv='table',hz=1;
 try{hz=+localStorage.getItem('mybook.hz')||1}catch(e){}
 function shut(){mod.classList.remove('o');document.body.classList.remove('lock');document.getElementById('shell').inert=false;document.querySelector('nav').inert=false}
-function setTab(t){if(t!==tab){tab=t;try{history.pushState({t},'')}catch(e){}}render()}
+function setTab(t){if(t!==tab){tab=t;if(t==='quotes')qv='list';try{history.pushState({t},'')}catch(e){}}render()}
 window.addEventListener('popstate',e=>{
   if(ign>0){ign--;return}
   if(mod.classList.contains('o')){mp=false;shut();return}
