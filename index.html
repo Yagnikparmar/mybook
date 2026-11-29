@@ -351,7 +351,11 @@ document.addEventListener('click',e=>{
   else if(a==='gpsv'){const g=gl.find(x=>x.id===el.dataset.id);if(g)doAch(g,'partial',+document.getElementById('gpc').value||50,document.getElementById('gpd').value.trim())}
   else if(a==='gnotes'){const g=gl.find(x=>x.id===el.dataset.id);if(g)goalMod(g,'notes')}
   else if(a==='gcancel')closeMod();
-      else if(a==='ntm')ntModal();
+      else if(a==='hlog'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c)habMod(c,hday,true)}
+  else if(a==='hls'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){const d=document.getElementById('hld').value||dk(),v=document.getElementById('hlt').value.trim();c.log=c.log||{};if(v)c.log[d]=v;else delete c.log[d];save();render();const s=document.getElementById('hlg');if(s)s.outerHTML=hLogHtml(c,d);toast(v?'Entry saved':'Entry removed')}}
+  else if(a==='hldel'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c&&c.log){delete c.log[el.dataset.d];save();render();const s=document.getElementById('hlg');if(s)s.outerHTML=hLogHtml(c,dk())}}
+  else if(a==='hle'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){document.getElementById('hld').value=el.dataset.d;const t=document.getElementById('hlt');t.value=(c.log||{})[el.dataset.d]||'';t.focus()}}
+  else if(a==='ntm')ntModal();
   else if(a==='ntperm'){if('Notification' in window)Notification.requestPermission().then(()=>ntModal())}
   else if(a==='ntadd'){nt.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),time:'07:00',days:[0,1,2,3,4,5,6],qid:'random',on:true,last:null});save();ntModal()}
   else if(a==='ntday'){const r=nt.find(x=>x.id===el.dataset.id),d=+el.dataset.d;if(r){r.days=r.days.includes(d)?r.days.filter(x=>x!==d):[...r.days,d];r.last=null;save();ntModal()}}
@@ -534,7 +538,7 @@ function habInput(x,fin){
 }
 function impHabits(h,rep){
   if(!h||!Array.isArray(h.cols))return;
-  const cols=h.cols.filter(c=>c&&c.id&&typeof c.name==='string'&&HTYPES[c.type]).map(c=>({id:String(c.id),name:c.name,type:c.type,closed:okd(c.closed),made:okd(c.made),est:okd(c.est),rec:okd(c.rec),closedPrev:okd(c.closedPrev),details:String(c.details||'')}));
+  const cols=h.cols.filter(c=>c&&c.id&&typeof c.name==='string'&&HTYPES[c.type]).map(c=>({id:String(c.id),name:c.name,type:c.type,closed:okd(c.closed),made:okd(c.made),est:okd(c.est),rec:okd(c.rec),closedPrev:okd(c.closedPrev),details:String(c.details||''),log:(()=>{const o={};if(c.log&&typeof c.log==='object')for(const d in c.log)if(okd(d)&&typeof c.log[d]==='string')o[d]=c.log[d];return o})()}));
   const data=h.data&&typeof h.data==='object'?h.data:{};
   if(rep){hb={cols,data,seeded:true};return}
   const ids=new Set(hb.cols.map(c=>c.id));cols.forEach(c=>{if(!ids.has(c.id))hb.cols.push(c)});
@@ -546,7 +550,7 @@ function habCard(c,v){
   else if(c.type==='num'||c.type==='pct')b=`<div class="hin"><input type="number" inputmode="decimal" class="inp" ${c.type==='pct'?'min="0" max="100"':''} data-hc="${c.id}" value="${v==null?'':v}" placeholder="${c.type==='pct'?'0 to 100':'Enter a number'}">${c.type==='pct'?'<span>%</span>':''}</div>`;
   else if(c.type==='range'){const o=v||{};b=`<div class="hin"><input type="time" class="inp" data-hc="${c.id}" data-k="a" value="${o.a||''}"><span>→</span><input type="time" class="inp" data-hc="${c.id}" data-k="b" value="${o.b||''}"></div><div class="note" id="rd${c.id}">${rdur(o)}</div>`}
   else b=`<textarea class="inp" rows="2" data-hc="${c.id}" placeholder="Write a note…">${esc(String(v||''))}</textarea>`;
-  return `<div class="box hc" data-dr="h:day" data-id="${c.id}"><div class="hn" style="display:flex;justify-content:space-between;align-items:center"><span data-a="hopen" data-hc="${c.id}" style="cursor:pointer">${esc(c.name)}${c.est?' ★':''}</span><button class="grip" aria-label="Drag to reorder">⋮⋮</button></div>${c.details?'<div class="gt" style="margin:-4px 0 8px">'+esc(c.details.length>120?c.details.slice(0,120)+'…':c.details)+'</div>':''}${b}</div>`;
+  return `<div class="box hc" data-dr="h:day" data-id="${c.id}"><div class="hn" style="display:flex;justify-content:space-between;align-items:center"><span data-a="hopen" data-hc="${c.id}" style="cursor:pointer">${esc(c.name)}${c.est?' ★':''}</span><span style="display:flex;align-items:center;gap:2px"><button class="x" data-a="hlog" data-hc="${c.id}" aria-label="Habit log" style="font-size:15px">✎</button><button class="grip" aria-label="Drag to reorder">⋮⋮</button></span></div>${(c.log||{})[hday]?'<div class="gt" style="margin:-2px 0 6px">✎ '+esc(c.log[hday])+'</div>':''}${c.details?'<div class="gt" style="margin:-4px 0 8px">'+esc(c.details.length>120?c.details.slice(0,120)+'…':c.details)+'</div>':''}${b}</div>`;
 }
 function habTable(){
   const y=hm.getFullYear(),mo=hm.getMonth(),n=new Date(y,mo+1,0).getDate(),cols=hb.cols.filter(c=>colIn(c,y,mo)),today=dk();
@@ -579,8 +583,8 @@ function habView(){
   }
 }
 function habBox(day){
-  const v=hb.data[day]||{},l=hb.cols.filter(c=>v[c.id]!=null&&v[c.id]!=='');
-  return `<div class="box" data-a="hgo" data-hd="${day}" style="cursor:pointer"><span class="bdg" style="background:rgba(29,158,117,.18);color:var(--gr)">Habits</span><span style="font-size:11px;color:var(--mu)">${l.length} of ${hb.cols.filter(c=>!c.closed||day<=c.closed).length} logged</span>${l.map(c=>`<div class="ir"><span>${esc(c.name)}</span><span>${cellTxt(c,v[c.id])}</span></div>`).join('')}</div>`;
+  const v=hb.data[day]||{},l=hb.cols.filter(c=>(v[c.id]!=null&&v[c.id]!=='')||(c.log||{})[day]);
+  return `<div class="box" data-a="hgo" data-hd="${day}" style="cursor:pointer"><span class="bdg" style="background:rgba(29,158,117,.18);color:var(--gr)">Habits</span><span style="font-size:11px;color:var(--mu)">${l.length} of ${hb.cols.filter(c=>!c.closed||day<=c.closed).length} logged</span>${l.map(c=>`<div class="ir"><span>${esc(c.name)}</span><span>${cellTxt(c,v[c.id])}</span></div>${(c.log||{})[day]?'<div class="gt">✎ '+esc(c.log[day])+'</div>':''}`).join('')}</div>`;
 }
 document.addEventListener('input',e=>{const x=e.target;if(x.dataset&&x.dataset.hc&&x.tagName!=='BUTTON')habInput(x,false)});
 document.addEventListener('change',e=>{const x=e.target,d=x.dataset||{};
@@ -838,10 +842,11 @@ function habList(top){
   const l=hl==='est'?est:hl==='arc'?arc:act;
   app.innerHTML=top+sg+(l.map(habRow).join('')||'<div class="empty">Nothing here yet.</div>');
 }
-function habMod(c){
-  hfrom='hab';
+function habMod(c,day,focus){
+  hfrom='hab';hcur=c.id;
   const f=(l,h)=>`<label class="fl">${l}</label>${h}`;
-  openMod(`<h3>${esc(c.name)}</h3>`+f('Habit name',`<input class="inp" id="hmn" value="${esc(c.name)}" maxlength="60">`)+`<div class="ir"><span>Type</span><span>${HTYPES[c.type]}</span></div>`+f('Details',`<textarea id="hmd" rows="3" placeholder="What this habit is, why it matters, how you do it…">${esc(c.details||'')}</textarea>`)+`<div class="two"><div>${f('Created on',`<input type="date" class="inp" id="hmc" data-clr="1" value="${c.made||''}">`)}</div>${c.closed?`<div>${f('Archived on',`<input type="date" class="inp" id="hma" value="${c.closed}">`)}</div>`:''}${c.rec?`<div>${f('Recovered on',`<input type="date" class="inp" id="hmr" value="${c.rec}">`)}</div>`:''}${c.closedPrev&&!c.closed?`<div>${f('Earlier archived on',`<input type="date" class="inp" id="hmp" value="${c.closedPrev}">`)}</div>`:''}</div><label class="chkl"><input type="checkbox" id="hec" ${c.est?'checked':''}> Habit established</label><div id="hew" ${c.est?'':'hidden'}>${f('Established on',`<input type="date" class="inp" id="hes" value="${c.est||''}">`)}</div><div class="note">Established habits stay in the Day and Month views. Archive a habit to stop tracking it.</div><div class="row" style="flex-wrap:wrap"><button class="btn gy" data-a="${c.closed?'hreopen':'harc'}" data-hc="${c.id}">${c.closed?'Recover':'Archive'}</button><button class="btn gy" data-a="hdel" data-hc="${c.id}">Delete</button></div><div class="row"><button class="btn pp" data-a="hsv2" data-hc="${c.id}">Save</button></div>`);
+  openMod(`<h3>${esc(c.name)}</h3>`+f('Habit name',`<input class="inp" id="hmn" value="${esc(c.name)}" maxlength="60">`)+`<div class="ir"><span>Type</span><span>${HTYPES[c.type]}</span></div>`+f('Details',`<textarea id="hmd" rows="3" placeholder="What this habit is, why it matters, how you do it…">${esc(c.details||'')}</textarea>`)+`<div class="two"><div>${f('Created on',`<input type="date" class="inp" id="hmc" data-clr="1" value="${c.made||''}">`)}</div>${c.closed?`<div>${f('Archived on',`<input type="date" class="inp" id="hma" value="${c.closed}">`)}</div>`:''}${c.rec?`<div>${f('Recovered on',`<input type="date" class="inp" id="hmr" value="${c.rec}">`)}</div>`:''}${c.closedPrev&&!c.closed?`<div>${f('Earlier archived on',`<input type="date" class="inp" id="hmp" value="${c.closedPrev}">`)}</div>`:''}</div><label class="chkl"><input type="checkbox" id="hec" ${c.est?'checked':''}> Habit established</label><div id="hew" ${c.est?'':'hidden'}>${f('Established on',`<input type="date" class="inp" id="hes" value="${c.est||''}">`)}</div><div class="note">Established habits stay in the Day and Month views. Archive a habit to stop tracking it.</div>${hLogHtml(c,day||hday||dk())}<div class="row" style="flex-wrap:wrap"><button class="btn gy" data-a="${c.closed?'hreopen':'harc'}" data-hc="${c.id}">${c.closed?'Recover':'Archive'}</button><button class="btn gy" data-a="hdel" data-hc="${c.id}">Delete</button></div><div class="row"><button class="btn pp" data-a="hsv2" data-hc="${c.id}">Save</button></div>`);
+  if(focus){const t=document.getElementById('hlt');if(t)setTimeout(()=>{t.focus();t.scrollIntoView({block:'center'})},60)}
 }
 function hRead(c){
   const v=id=>{const e=document.getElementById(id);return e?e.value:null};
@@ -905,6 +910,7 @@ function searchHtml(){
   });
   hb.cols.forEach(c=>{if(m(c.name)||m(c.details))out.push({k:'Habit',d:c.made||'',t:c.name,s:m(c.details)?c.details:'',a:'hopen',hc:c.id})});
   for(const d in hb.data)hb.cols.forEach(c=>{const v=hb.data[d][c.id];if(c.type==='text'&&m(v))out.push({k:'Habit note',d,t:c.name,s:v,a:'hgo',hd:d})});
+  hb.cols.forEach(c=>Object.keys(c.log||{}).forEach(d=>{if(m(c.log[d]))out.push({k:'Habit log',d,t:c.name,s:c.log[d],a:'hopen',hc:c.id})}));
   ds.forEach(x=>{if(m(x.name))out.push({k:'Session',d:dk(new Date(x.s)),t:x.name,s:dur(sMs(x)),a:'dso',id:x.id})});
   out.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   if(!out.length)return'<div class="empty">No matches for “'+esc(hq.trim())+'”.</div>';
@@ -919,7 +925,7 @@ document.addEventListener('input',e=>{
 });
 function loadIm(){if(imReady)return;imReady=true;try{const r=JSON.parse(localStorage.getItem('mybook.img')||'{}');if(r&&typeof r==='object')im=Object.assign(r,im)}catch(e){}}
 function calDots(k){
-  const d=[[dayTasks(k).length,'var(--p)'],[sessionsOn(k).length||dsOn(k).length,'#d4537e'],[!!hb.data[k],'var(--gr)'],[goalEv(k),'#ba7517']].filter(x=>x[0]).map(x=>`<i style="background:${x[1]}"></i>`).join('');
+  const d=[[dayTasks(k).length,'var(--p)'],[sessionsOn(k).length||dsOn(k).length,'#d4537e'],[!!hb.data[k]||hb.cols.some(c=>(c.log||{})[k]),'var(--gr)'],[goalEv(k),'#ba7517']].filter(x=>x[0]).map(x=>`<i style="background:${x[1]}"></i>`).join('');
   return d?'<span class="cd">'+d+'</span>':'';
 }
 function qFx(s){
@@ -1034,8 +1040,8 @@ async function fireNote(r,test){
   if(!('Notification' in window)||Notification.permission!=='granted'){toast(test?'Allow notifications first.':body.slice(0,90));return}
   try{
     const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?await navigator.serviceWorker.getRegistration():null;
-    if(reg)reg.showNotification(title,{body,tag:'mybook-quote-'+r.id,icon:'icon-192.png',badge:'icon-192.png',data:{url:'./index.html?tab=quotes'}});
-    else new Notification(title,{body,icon:'icon-192.png'});
+    if(reg)reg.showNotification(title,{body,tag:'mybook-quote-'+r.id,icon:NI,badge:NB,data:{url:'./index.html?tab=quotes'}});
+    else new Notification(title,{body,icon:NI});
   }catch(e){try{new Notification(title,{body})}catch(_){}}
 }
 function ntTick(){
@@ -1085,7 +1091,7 @@ function sessNote(){
   const rg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():null;
   Promise.resolve(rg).then(reg=>{
     if(!reg||Notification.permission!=='granted')return;
-    cur.forEach(o=>{if(!snSet.has(o.k))reg.showNotification('⏱ '+o.title,{body:'Session running since '+tm(o.s)+'. Tap to open.',tag:'mybook-s-'+o.k,icon:'icon-192.png',badge:'icon-192.png',silent:true,requireInteraction:true,actions:[{action:'stop',title:'Stop session'}],data:{url:'./index.html?tab=sess',key:o.k}})});
+    cur.forEach(o=>{if(!snSet.has(o.k))reg.showNotification('⏱ '+o.title,{body:'Session running since '+tm(o.s)+'. Tap to open.',tag:'mybook-s-'+o.k,icon:NI,badge:NB,silent:true,requireInteraction:true,actions:[{action:'stop',title:'Stop session'}],data:{url:'./index.html?tab=sess',key:o.k}})});
     [...snSet].filter(k=>!keys.has(k)).forEach(k=>reg.getNotifications({tag:'mybook-s-'+k}).then(l=>l.forEach(n=>n.close())));
     snSet=keys;
   });
@@ -1102,6 +1108,19 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
   else if(d.url){try{const t=new URL(d.url,location.href).searchParams.get('tab');if(t&&TABS.some(x=>x[0]===t))setTab(t)}catch(_){}}
 });
 const shiftHist=s=>{const d=new Date((sel||dk())+'T00:00');d.setDate(d.getDate()+s);sel=dk(d);month=new Date(d.getFullYear(),d.getMonth(),1);render()};
+let NI='icon-192.png',NB='badge-96.png',hcur=null;
+try{NI=new URL('icon-192.png',location.href).href;NB=new URL('badge-96.png',location.href).href}catch(e){}
+function hLogHtml(c,day){
+  const lg=c.log||{},keys=Object.keys(lg).sort().reverse();
+  return `<div class="sec2" id="hlg"><h4>Habit log</h4><input type="date" class="inp" id="hld" value="${day}"><textarea id="hlt" rows="3" placeholder="How did it go on this day? What did you do?" style="margin-top:8px">${esc(lg[day]||'')}</textarea><button class="btn pp" data-a="hls" data-hc="${c.id}" style="width:100%;margin-top:8px;padding:11px">Save entry</button>${keys.map(d=>`<div class="gle"><div class="gh"><b>${fmt(d)}</b><button class="x" data-a="hldel" data-hc="${c.id}" data-d="${d}" aria-label="Delete entry">×</button></div><div class="gt" data-a="hle" data-hc="${c.id}" data-d="${d}">${esc(lg[d])}</div></div>`).join('')}</div>`;
+}
+document.addEventListener('change',e=>{
+  if(e.target.id!=='hld')return;
+  const c=hb.cols.find(x=>x.id===hcur),t=document.getElementById('hlt');
+  if(c&&t)t.value=(c.log||{})[e.target.value]||'';
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){snSet=new Set();try{sessNote()}catch(e){}}});
+setTimeout(()=>{try{sessNote()}catch(e){}},1200);
 setInterval(()=>{document.querySelectorAll('.live').forEach(el=>{el.textContent=clk(Date.now()-new Date(el.dataset.s))})},1000);
 const lpCancel=()=>{clearTimeout(lpT);lpT=null};
 document.addEventListener('pointerdown',e=>{
