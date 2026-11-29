@@ -198,6 +198,7 @@ mark{background:rgba(255,200,0,.35);color:inherit;border-radius:3px;padding:0 1p
 .qs .qsl{will-change:transform,opacity}
 .qrow,.qsl{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .qlift{box-shadow:0 12px 30px rgba(0,0,0,.35);cursor:grabbing}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -220,8 +221,9 @@ let hb={cols:[],data:{}},hv='day',hday=null,hm=new Date();try{const r=JSON.parse
 let gl=[],gv='active',gcur=null;try{const r=JSON.parse(localStorage.getItem('mybook.goals')||'[]');if(Array.isArray(r))gl=r}catch(e){}
 let ql=[],qv='list',qi=0,im={};
 try{const r=JSON.parse(localStorage.getItem('mybook.quotes')||'[]');if(Array.isArray(r))ql=r}catch(e){}
+let nt=[];try{const r=JSON.parse(localStorage.getItem('mybook.notif')||'[]');if(Array.isArray(r))nt=r}catch(e){}
 let imReady=false;
-const save=()=>{try{localStorage.setItem('mybook.todos',JSON.stringify(todos));localStorage.setItem('mybook.sessions',JSON.stringify(ds));localStorage.setItem('mybook.habits',JSON.stringify(hb));localStorage.setItem('mybook.goals',JSON.stringify(gl));localStorage.setItem('mybook.quotes',JSON.stringify(ql))}catch(e){}};
+const save=()=>{try{localStorage.setItem('mybook.todos',JSON.stringify(todos));localStorage.setItem('mybook.sessions',JSON.stringify(ds));localStorage.setItem('mybook.habits',JSON.stringify(hb));localStorage.setItem('mybook.goals',JSON.stringify(gl));localStorage.setItem('mybook.quotes',JSON.stringify(ql));localStorage.setItem('mybook.notif',JSON.stringify(nt))}catch(e){}setTimeout(()=>{try{sessNote()}catch(e){}},0)};
 const dk=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fmt=k=>{const p=k.split('-');return(+p[2])+' '+MF[p[1]-1]+' '+p[0]};
@@ -349,7 +351,14 @@ document.addEventListener('click',e=>{
   else if(a==='gpsv'){const g=gl.find(x=>x.id===el.dataset.id);if(g)doAch(g,'partial',+document.getElementById('gpc').value||50,document.getElementById('gpd').value.trim())}
   else if(a==='gnotes'){const g=gl.find(x=>x.id===el.dataset.id);if(g)goalMod(g,'notes')}
   else if(a==='gcancel')closeMod();
-      else if(a==='qv'){qv=el.dataset.qv;render()}
+      else if(a==='ntm')ntModal();
+  else if(a==='ntperm'){if('Notification' in window)Notification.requestPermission().then(()=>ntModal())}
+  else if(a==='ntadd'){nt.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),time:'07:00',days:[0,1,2,3,4,5,6],qid:'random',on:true,last:null});save();ntModal()}
+  else if(a==='ntday'){const r=nt.find(x=>x.id===el.dataset.id),d=+el.dataset.d;if(r){r.days=r.days.includes(d)?r.days.filter(x=>x!==d):[...r.days,d];r.last=null;save();ntModal()}}
+  else if(a==='ntdel'){nt=nt.filter(x=>x.id!==el.dataset.id);save();ntModal()}
+  else if(a==='nttest'){const r=nt.find(x=>x.id===el.dataset.id);if(r)fireNote(r,true)}
+  else if(a==='ntics'){const r=nt.find(x=>x.id===el.dataset.id);if(r)ntIcs(r)}
+  else if(a==='qv'){qv=el.dataset.qv;render()}
   else if(a==='qnew')qNew();
   else if(a==='qadd'){const x=document.getElementById('qx').value.trim();if(!x)return;ql.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:x,author:document.getElementById('qau').value.trim(),created:document.getElementById('qcr').value||dk(),createdAt:new Date().toISOString(),archived:null});qi=0;if(qv==='arc')qv='list';save();closeMod();render();toast('Quote saved')}
   else if(a==='qopen'){const q=ql.find(x=>x.id===el.dataset.id);if(q)qMod(q)}
@@ -387,7 +396,7 @@ document.addEventListener('click',e=>{
       else if(a==='dsn')dsNew();
   else if(a==='dsg')dsStart();
   else if(a==='dsc'){const i=document.getElementById('dn');if(i){i.value=el.dataset.n;i.focus()}}
-  else if(a==='dsp'){dsStop();closeMod()}
+  else if(a==='dsp'){dsStop(el.dataset.id);closeMod()}
   else if(a==='dso'){const x=ds.find(y=>y.id===el.dataset.id);if(x)dsMod(x)}
   else if(a==='dsv'){const x=ds.find(y=>y.id===el.dataset.id),v=document.getElementById('dn').value.trim();if(x&&v)x.name=v;save();closeMod();render()}
   else if(a==='dsx'){ds=ds.filter(y=>y.id!==el.dataset.id);save();closeMod();render()}
@@ -403,7 +412,7 @@ function gcal(t){
   const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.title)+'&dates='+d.split('-').join('')+'/'+dk(n).split('-').join('')+'&details='+encodeURIComponent('Added from MyBook');
   window.open(u,'_blank','noopener');
 }
-const payload=()=>(loadIm(),JSON.stringify({app:'mybook',version:1,exported:new Date().toISOString(),todos,sessions:ds,habits:hb,goals:gl,quotes:ql,images:im},null,2));
+const payload=()=>(loadIm(),JSON.stringify({app:'mybook',version:1,exported:new Date().toISOString(),todos,sessions:ds,habits:hb,goals:gl,quotes:ql,reminders:nt,images:im},null,2));
 function msg(s){const m=document.getElementById('dm');if(m)m.textContent=s}
 function exportData(){
   try{const b=new Blob([payload()],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mybook-backup-'+dk()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);msg('Backup downloaded.')}catch(e){msg('Download failed. Use Copy backup instead.')}
@@ -426,7 +435,7 @@ function applyImport(txt){
   let n=list.length;
   if(rep)todos=list;else{const ids=new Set(todos.map(t=>t.id));n=0;list.forEach(t=>{if(!ids.has(t.id)){todos.push(t);n++}})}
   const dl=(j&&Array.isArray(j.sessions)?j.sessions:[]).map(cleanD).filter(Boolean);if(rep)ds=dl;else{const di=new Set(ds.map(x=>x.id));dl.forEach(x=>{if(!di.has(x.id))ds.push(x)})}
-  impHabits(j&&j.habits,rep);impGoals(j&&j.goals,rep);impQuotes(j&&j.quotes,rep);impImgs(j&&j.images,rep);
+  impHabits(j&&j.habits,rep);impGoals(j&&j.goals,rep);impQuotes(j&&j.quotes,rep);impImgs(j&&j.images,rep);impNotif(j&&j.reminders,rep);
   save();render();msg((rep?'Replaced all tasks with ':'Imported ')+n+' task'+(n===1?'':'s')+'.');
 }
 function importText(){applyImport(document.getElementById('pt').value)}
@@ -442,7 +451,7 @@ function dataMod(){
   <textarea id="pt" rows="3" placeholder="Or paste backup JSON here…" style="margin-top:8px"></textarea>
   <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rp"> Replace all existing tasks (otherwise new tasks are merged in)</label>
   <div class="row" style="margin-top:10px"><button class="btn pp" data-a="imp">Import pasted backup</button></div></div>
-  <div class="sec2 insec"><h4>Install app</h4>${isApp?'<div class="note">MyBook is installed on this device.</div>':dip?'<button class="btn pp" data-a="inst" style="width:100%;padding:12px">Install MyBook</button>':isiOS?'<div class="note">On iPhone or iPad: tap Share, then “Add to Home Screen”.</div>':'<div class="note">Open your browser menu and choose “Install app” or “Add to Home screen”. This works once MyBook is hosted over HTTPS, such as on GitHub Pages.</div>'}</div>
+  <div class="sec2"><h4>Quote reminders</h4><button class="btn rc" data-a="ntm">Daily quote notifications</button></div><div class="sec2 insec"><h4>Install app</h4>${isApp?'<div class="note">MyBook is installed on this device.</div>':dip?'<button class="btn pp" data-a="inst" style="width:100%;padding:12px">Install MyBook</button>':isiOS?'<div class="note">On iPhone or iPad: tap Share, then “Add to Home Screen”.</div>':'<div class="note">Open your browser menu and choose “Install app” or “Add to Home screen”. This works once MyBook is hosted over HTTPS, such as on GitHub Pages.</div>'}</div>
   <div class="note" id="dm" style="margin-top:12px;font-weight:600;color:var(--p)"></div>`);
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMod()});
@@ -461,7 +470,7 @@ function toggleSession(t){
   t.sessions=t.sessions||[];
   const l=t.sessions[t.sessions.length-1],now=new Date().toISOString();
   if(l&&!l.e){l.e=now;toast('Session stopped · '+dur(sMs(l)))}
-  else{const r=run(),d=runD();if(r)r.l.e=now;if(d)d.e=now;t.sessions.push({s:now,e:null});toast(r||d?'Switched the session to this task':'Session started')}
+  else{t.sessions.push({s:now,e:null});toast('Session started')}
   try{if(navigator.vibrate)navigator.vibrate(30)}catch(e){}
   save();render();
 }
@@ -481,29 +490,27 @@ function sessBox(day){
 }
 function dsNew(){
   const names=[...new Set(ds.slice().reverse().map(x=>x.name))].slice(0,6),hs=hb.cols.filter(c=>!c.closed),hsel=hs.length?'<label class="fl">Habit (optional)</label><select class="inp" id="dh"><option value="">No habit</option>'+hs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+'</select>':'';
-  openMod(`<h3>New session</h3>${hsel}<input class="inp" id="dn" placeholder="Details (optional when a habit is chosen)" maxlength="80" autocomplete="off" style="margin-top:8px">${names.length?'<div class="chips">'+names.map(n=>`<button class="chip" data-a="dsc" data-n="${esc(n)}">${esc(n)}</button>`).join('')+'</div>':''}<div class="note">Starting a session stops any session that is already running.</div><div class="row"><button class="btn pp" data-a="dsg">Start session</button></div>`);
+  openMod(`<h3>New session</h3>${hsel}<input class="inp" id="dn" placeholder="Details (optional when a habit is chosen)" maxlength="80" autocomplete="off" style="margin-top:8px">${names.length?'<div class="chips">'+names.map(n=>`<button class="chip" data-a="dsc" data-n="${esc(n)}">${esc(n)}</button>`).join('')+'</div>':''}<div class="note">You can run several sessions at the same time.</div><div class="row"><button class="btn pp" data-a="dsg">Start session</button></div>`);
   const i=document.getElementById('dn');i.addEventListener('keydown',e=>{if(e.key==='Enter')dsStart()});
   setTimeout(()=>i.focus(),50);
 }
 function dsStart(){
   const el=document.getElementById('dn'),hsl=document.getElementById('dh'),hid=(hsl&&hsl.value)||null,hc=hid&&hb.cols.find(c=>c.id===hid),name=(el&&el.value.trim())||(hc?hc.name:'Untitled session'),now=new Date().toISOString();
-  const r=run(),d=runD();if(r)r.l.e=now;if(d)d.e=now;
-  ds.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,hid,s:now,e:null});
+    ds.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,hid,s:now,e:null});
   save();closeMod();render();toast('Session started');
 }
-function dsStop(){const d=runD();if(!d)return;d.e=new Date().toISOString();save();render();toast('Session stopped · '+dur(sMs(d)))}
+function dsStop(id){const d=id?ds.find(x=>x.id===id):runD();if(!d)return;d.e=new Date().toISOString();save();render();toast('Session stopped · '+dur(sMs(d)))}
 function dsMod(x){
   const when=v=>fmt(dk(new Date(v)))+', '+tm(v);
-  openMod(`<h3>Session</h3><input class="inp" id="dn" value="${esc(x.name)}" maxlength="80"><div class="ir"><span>Started</span><span>${when(x.s)}</span></div>${x.e?`<div class="ir"><span>Stopped</span><span>${when(x.e)}</span></div>`:''}<div class="ir"><span>Length</span><span>${x.e?dur(sMs(x)):'<b class="live run" data-s="'+x.s+'">'+clk(sMs(x))+'</b>'}</span></div><div class="row"><button class="btn gy" data-a="dsx" data-id="${x.id}">Delete</button>${x.e?'':'<button class="btn gy" data-a="dsp">Stop</button>'}<button class="btn pp" data-a="dsv" data-id="${x.id}">Save</button></div>`);
+  openMod(`<h3>Session</h3><input class="inp" id="dn" value="${esc(x.name)}" maxlength="80"><div class="ir"><span>Started</span><span>${when(x.s)}</span></div>${x.e?`<div class="ir"><span>Stopped</span><span>${when(x.e)}</span></div>`:''}<div class="ir"><span>Length</span><span>${x.e?dur(sMs(x)):'<b class="live run" data-s="'+x.s+'">'+clk(sMs(x))+'</b>'}</span></div><div class="row"><button class="btn gy" data-a="dsx" data-id="${x.id}">Delete</button>${x.e?'':'<button class="btn gy" data-a="dsp" data-id="'+x.id+'">Stop</button>'}<button class="btn pp" data-a="dsv" data-id="${x.id}">Save</button></div>`);
 }
 function sessView(){
   const hd=document.querySelector('header'),app=document.getElementById('app'),today=dk();
   hd.style.display='';sub.textContent='';ttl.textContent='Sessions';bar.style.display='none';
   const dT=dsOn(today),tT=sessionsOn(today),n=dT.length+tT.length;
   cnt.textContent='Today: '+dur(sumD(dT)+sumT(tT))+' in '+n+' session'+(n===1?'':'s');
-  const r=run(),rd=runD();
-  const banner=rd?`<div class="box" style="border-color:#d4537e"><div class="tt">${esc(rd.name)}</div><div class="mt"><span class="run">● Running</span><b class="live run" data-s="${rd.s}">${clk(sMs(rd))}</b></div><button class="btn" data-a="dsp" style="margin-top:10px;background:#d4537e">Stop session</button></div>`
-   :r?`<div class="box" style="border-color:#d4537e"><div class="tt">${esc(r.t.title)}</div><div class="mt"><span class="run">● Running</span><b class="live run" data-s="${r.l.s}">${clk(sMs(r.l))}</b></div><button class="btn" data-a="ses" data-id="${r.t.id}" style="margin-top:10px;background:#d4537e">Stop session</button></div>`:'';
+  const runs=[...ds.filter(x=>!x.e).map(x=>({d:1,x,id:x.id,title:x.name,s:x.s})),...todos.flatMap(t=>(t.sessions||[]).filter(q=>!q.e).map(q=>({d:0,x:q,id:t.id,title:t.title,s:q.s})))];
+  const banner=runs.map(o=>`<div class="box" style="border-color:#d4537e"><div class="tt">${esc(o.title)}</div><div class="mt"><span class="run">● Running</span><b class="live run" data-s="${o.s}">${clk(sMs(o.x))}</b></div><button class="btn" data-a="${o.d?'dsp':'ses'}" data-id="${o.id}" style="margin-top:10px;background:#d4537e">Stop session</button></div>`).join('');
   const blk=(l,tot,rows)=>`<div class="sub2">${l} · ${dur(tot)}</div><div class="box" style="margin-top:0">${rows}</div>`;
   const blocks=day=>{const d=dsOn(day),t=sessionsOn(day);return(d.length?blk('Direct sessions',sumD(d),dRows(d)):'')+(t.length?blk('From tasks',sumT(t),sessRows(t)):'')};
   const days=[...new Set([...todos.flatMap(t=>(t.sessions||[]).map(x=>dk(new Date(x.s)))),...ds.map(x=>dk(new Date(x.s)))])].filter(d=>d!==today).sort().reverse();
@@ -693,8 +700,8 @@ const dropEnd=()=>{
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,dropEnd));
 let hsx=0,hsy=0,hsOn=false;
 const shiftHab=s=>{if(hv==='month')hm=new Date(hm.getFullYear(),hm.getMonth()+s,1);else{const d=new Date(hday+'T00:00');d.setDate(d.getDate()+s);hday=dk(d)}render()};
-document.addEventListener('touchstart',e=>{hsOn=tab==='habits'&&hv!=='list'&&!mod.classList.contains('o')&&!e.target.closest('.tw,input,textarea,select,.grip,button');if(hsOn){hsx=e.touches[0].clientX;hsy=e.touches[0].clientY}},{passive:true});
-document.addEventListener('touchend',e=>{if(!hsOn)return;hsOn=false;const dx=e.changedTouches[0].clientX-hsx,dy=e.changedTouches[0].clientY-hsy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)shiftHab(dx<0?1:-1)});
+document.addEventListener('touchstart',e=>{hsOn=((tab==='habits'&&hv!=='list')||(tab==='hist'&&!hq.trim()))&&!mod.classList.contains('o')&&!e.target.closest(tab==='hist'?'input,textarea,select,.grip,.card,.sw':'.tw,input,textarea,select,.grip,button');if(hsOn){hsx=e.touches[0].clientX;hsy=e.touches[0].clientY}},{passive:true});
+document.addEventListener('touchend',e=>{if(!hsOn)return;hsOn=false;const dx=e.changedTouches[0].clientX-hsx,dy=e.changedTouches[0].clientY-hsy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)(tab==='hist'?shiftHist:shiftHab)(dx<0?1:-1)});
 let mp=false,ign=0,hmv='table',hz=1;
 try{hz=+localStorage.getItem('mybook.hz')||1}catch(e){}
 function shut(){mod.classList.remove('o');document.body.classList.remove('lock');document.getElementById('shell').inert=false;document.querySelector('nav').inert=false}
@@ -792,7 +799,7 @@ function quoteView(){
   const act=ql.filter(q=>!q.archived),arc=ql.filter(q=>q.archived);
   cnt.textContent=act.length+' saved · '+arc.length+' archived · press and hold a quote to reorder';
   const empty='<div class="empty">Nothing here yet. Tap + to save a quote.</div>';
-  const seg=`<div class="hbar"><div class="seg">${[['list','List'],['swipe','Scroll'],['arc','Archived '+arc.length]].map(s=>`<button class="${qv===s[0]?'a':''}" data-a="qv" data-qv="${s[0]}">${s[1]}</button>`).join('')}</div>${qv==='swipe'?`<div class="zm"><button data-a="qzm" data-z="1" aria-label="Zoom out">−</button><b>${Math.round(100/qz)}%</b><button data-a="qzm" data-z="-1" aria-label="Zoom in">+</button></div>`:''}</div>`;
+  const seg=`<div class="hbar"><div class="seg">${[['list','List'],['swipe','Scroll'],['arc','Archived '+arc.length]].map(s=>`<button class="${qv===s[0]?'a':''}" data-a="qv" data-qv="${s[0]}">${s[1]}</button>`).join('')}<button data-a="ntm" aria-label="Quote reminders">🔔</button></div>${qv==='swipe'?`<div class="zm"><button data-a="qzm" data-z="1" aria-label="Zoom out">−</button><b>${Math.round(100/qz)}%</b><button data-a="qzm" data-z="-1" aria-label="Zoom in">+</button></div>`:''}</div>`;
   let b;
   if(qv==='swipe'){
     qi=Math.min(qi,Math.max(0,act.length-1));
@@ -1021,6 +1028,80 @@ document.addEventListener('pointermove',e=>{
 });
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>qDrop(n==='pointercancel')));
 document.addEventListener('touchmove',e=>{if(qdg&&qdg.active)e.preventDefault()},{passive:false});
+function ntPick(r){const a=ql.filter(q=>!q.archived);return(r.qid!=='random'&&a.find(q=>q.id===r.qid))||a[Math.floor(Math.random()*a.length)]||null}
+async function fireNote(r,test){
+  const q=ntPick(r),title='Quote of the day',body=q?q.text+(q.author?' — '+q.author:''):'Open MyBook to add a quote.';
+  if(!('Notification' in window)||Notification.permission!=='granted'){toast(test?'Allow notifications first.':body.slice(0,90));return}
+  try{
+    const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?await navigator.serviceWorker.getRegistration():null;
+    if(reg)reg.showNotification(title,{body,tag:'mybook-quote-'+r.id,icon:'icon-192.png',badge:'icon-192.png',data:{url:'./index.html?tab=quotes'}});
+    else new Notification(title,{body,icon:'icon-192.png'});
+  }catch(e){try{new Notification(title,{body})}catch(_){}}
+}
+function ntTick(){
+  const now=new Date(),day=now.getDay(),today=dk(now),mins=now.getHours()*60+now.getMinutes();let ch=false;
+  nt.forEach(r=>{
+    if(!r.on||!r.days.includes(day)||r.last===today)return;
+    const p=r.time.split(':'),at=(+p[0])*60+(+p[1]);
+    if(mins<at)return;
+    r.last=today;ch=true;
+    if(mins-at<=120)fireNote(r);
+  });
+  if(ch)save();
+}
+setInterval(ntTick,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntTick()});
+setTimeout(ntTick,1500);
+function impNotif(a,rep){
+  if(!Array.isArray(a))return;
+  const l=a.filter(r=>r&&r.id&&/^[0-9]{2}:[0-9]{2}$/.test(r.time)&&Array.isArray(r.days)).map(r=>({id:String(r.id),time:r.time,days:r.days.filter(d=>d>=0&&d<=6),qid:String(r.qid||'random'),on:r.on!==false,last:null}));
+  if(rep){nt=l;return}
+  const ids=new Set(nt.map(r=>r.id));l.forEach(r=>{if(!ids.has(r.id))nt.push(r)});
+}
+const ntRow=r=>`<div class="box"><div style="display:flex;align-items:center;gap:12px"><input type="time" class="inp" style="max-width:140px" value="${r.time}" data-nt="time" data-id="${r.id}"><label class="chkl" style="margin:0"><input type="checkbox" data-nt="on" data-id="${r.id}" ${r.on?'checked':''}> On</label></div><div class="chips">${[0,1,2,3,4,5,6].map(d=>`<button class="chip ${r.days.includes(d)?'on':''}" data-a="ntday" data-id="${r.id}" data-d="${d}">${'SMTWTFS'[d]}</button>`).join('')}</div><label class="fl">Quote</label><select class="inp" data-nt="q" data-id="${r.id}"><option value="random" ${r.qid==='random'?'selected':''}>Random from my quotes</option>${ql.filter(q=>!q.archived).map(q=>`<option value="${q.id}" ${r.qid===q.id?'selected':''}>${esc(q.text.length>50?q.text.slice(0,50)+'…':q.text)}</option>`).join('')}</select><div class="row"><button class="btn gy" data-a="nttest" data-id="${r.id}">Test</button><button class="btn gy" data-a="ntics" data-id="${r.id}">Add to calendar</button><button class="btn gy" data-a="ntdel" data-id="${r.id}">Delete</button></div></div>`;
+function ntModal(){
+  const perm='Notification' in window?Notification.permission:'unsupported';
+  openMod(`<h3>Quote reminders</h3><div class="note" style="font-size:13px">${perm==='granted'?'Notifications are on.':perm==='denied'?'Notifications are blocked in your browser settings.':perm==='unsupported'?'This browser does not support notifications.':'Allow notifications to get your quote.'}</div>${perm==='default'?'<div class="row"><button class="btn pp" data-a="ntperm">Allow notifications</button></div>':''}${nt.map(ntRow).join('')||'<div class="note" style="margin-top:10px">No reminders yet.</div>'}<div class="row"><button class="btn pp" data-a="ntadd">+ Add reminder</button></div><div class="note">Reminders show while MyBook is open or running in the background. For one that always rings, even when the app is closed, tap “Add to calendar” on a reminder.</div>`);
+}
+function ntIcs(r){
+  const q=ntPick(r),e2=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const body=q?q.text+(q.author?' — '+q.author:''):'Open MyBook for your quote of the day.';
+  const now=new Date(),by=r.days.map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join(',');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyBook//EN','BEGIN:VEVENT','UID:'+r.id+'@mybook','DTSTAMP:'+now.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART:'+dk(now).split('-').join('')+'T'+r.time.replace(':','')+'00','DURATION:PT15M',...(by?['RRULE:FREQ=WEEKLY;BYDAY='+by]:[]),'SUMMARY:'+e2('Quote of the day'),'DESCRIPTION:'+e2(body),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+e2(body),'END:VALARM','END:VEVENT','END:VCALENDAR'];
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='mybook-quote-reminder.ics';document.body.appendChild(a);a.click();a.remove();toast('Open the file to add it to your calendar.')}catch(e){toast('Could not create the calendar file.')}
+}
+document.addEventListener('change',e=>{
+  const x=e.target,n=x.dataset&&x.dataset.nt;if(!n)return;
+  const r=nt.find(k=>k.id===x.dataset.id);if(!r)return;
+  if(n==='time')r.time=x.value||'07:00';else if(n==='on')r.on=x.checked;else if(n==='q')r.qid=x.value;
+  r.last=null;save();
+});
+function runsAll(){return[...ds.filter(x=>!x.e).map(x=>({k:'d'+x.id,title:x.name,s:x.s})),...todos.flatMap(t=>(t.sessions||[]).filter(q=>!q.e).map(q=>({k:'t'+t.id+'|'+q.s,title:t.title,s:q.s})))]}
+let snSet=new Set(),snHint=false;
+function sessNote(){
+  if(!('Notification' in window))return;
+  const cur=runsAll(),keys=new Set(cur.map(o=>o.k));
+  if(Notification.permission==='default'&&cur.length&&!snHint){snHint=true;toast('Turn on notifications in ⚙ to show running sessions in the notification bar.')}
+  const rg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():null;
+  Promise.resolve(rg).then(reg=>{
+    if(!reg||Notification.permission!=='granted')return;
+    cur.forEach(o=>{if(!snSet.has(o.k))reg.showNotification('⏱ '+o.title,{body:'Session running since '+tm(o.s)+'. Tap to open.',tag:'mybook-s-'+o.k,icon:'icon-192.png',badge:'icon-192.png',silent:true,requireInteraction:true,actions:[{action:'stop',title:'Stop session'}],data:{url:'./index.html?tab=sess',key:o.k}})});
+    [...snSet].filter(k=>!keys.has(k)).forEach(k=>reg.getNotifications({tag:'mybook-s-'+k}).then(l=>l.forEach(n=>n.close())));
+    snSet=keys;
+  });
+}
+function stopKey(k){
+  const now=new Date().toISOString();
+  if(k[0]==='d'){const x=ds.find(d=>d.id===k.slice(1));if(x&&!x.e)x.e=now}
+  else{const p=k.slice(1).split('|'),t=todos.find(x=>x.id===p[0]),q=t&&(t.sessions||[]).find(s=>s.s===p[1]);if(q&&!q.e)q.e=now}
+  save();render();toast('Session stopped');
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  const d=e.data;if(!d||typeof d!=='object')return;
+  if(d.act==='stop'&&d.key)stopKey(d.key);
+  else if(d.url){try{const t=new URL(d.url,location.href).searchParams.get('tab');if(t&&TABS.some(x=>x[0]===t))setTab(t)}catch(_){}}
+});
+const shiftHist=s=>{const d=new Date((sel||dk())+'T00:00');d.setDate(d.getDate()+s);sel=dk(d);month=new Date(d.getFullYear(),d.getMonth(),1);render()};
 setInterval(()=>{document.querySelectorAll('.live').forEach(el=>{el.textContent=clk(Date.now()-new Date(el.dataset.s))})},1000);
 const lpCancel=()=>{clearTimeout(lpT);lpT=null};
 document.addEventListener('pointerdown',e=>{
@@ -1047,7 +1128,7 @@ document.addEventListener('touchmove',e=>{if(!sc)return;const dx=e.touches[0].cl
 document.addEventListener('touchend',e=>{if(!sc)return;const dx=e.changedTouches[0].clientX-sx,t=find(sc.dataset.id);sc.style.transform='';
   if(dx<-90&&t){if(t.title.trim()===''){todos=todos.filter(x=>x!==t)}else{t.closed=true;t.clo=dk();t.cloAt=new Date().toISOString();t.rec=null;t.recAt=null}save();render()}sc=null});
 render();
-try{const q=new URLSearchParams(location.search),tt=q.get('tab');if(tt&&TABS.some(x=>x[0]===tt)){tab=tt;render()}if(q.get('add')){const i=document.getElementById('ni');if(i)i.focus()}}catch(e){}
+try{const q=new URLSearchParams(location.search),tt=q.get('tab');if(tt&&TABS.some(x=>x[0]===tt)){tab=tt;render()}if(q.get('add')){const i=document.getElementById('ni');if(i)i.focus()}if(q.get('stop'))stopKey(q.get('stop'));}catch(e){}
 try{history.replaceState({t:tab},'')}catch(e){}
 (window.requestIdleCallback||setTimeout)(()=>{loadIm();if(tab==='goals')render()});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
