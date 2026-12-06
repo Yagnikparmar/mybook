@@ -199,12 +199,15 @@ mark{background:rgba(255,200,0,.35);color:inherit;border-radius:3px;padding:0 1p
 .qrow,.qsl{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .qlift{box-shadow:0 12px 30px rgba(0,0,0,.35);cursor:grabbing}
 .chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.bell{right:58px}
+.inst{right:100px}
+@media (min-width:900px){.bell{right:84px}.inst{right:128px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="shell">
-  <header><button class="gear" data-a="gear" aria-label="Backup and data">⚙</button><button class="gear inst" id="ib" data-a="inst" hidden>Install app</button><small id="sub"></small><h1 id="ttl"></h1><small id="cnt"></small><div class="bar" id="bar"><i></i></div></header>
+  <header><button class="gear" data-a="gear" aria-label="Backup and data">⚙</button><button class="gear bell" data-a="ntm" aria-label="Reminders">⏰</button><button class="gear inst" id="ib" data-a="inst" hidden>Install app</button><small id="sub"></small><h1 id="ttl"></h1><small id="cnt"></small><div class="bar" id="bar"><i></i></div></header>
   <main id="app"></main>
 </div>
 <nav><div id="nav"></div></nav>
@@ -222,8 +225,9 @@ let gl=[],gv='active',gcur=null;try{const r=JSON.parse(localStorage.getItem('myb
 let ql=[],qv='list',qi=0,im={};
 try{const r=JSON.parse(localStorage.getItem('mybook.quotes')||'[]');if(Array.isArray(r))ql=r}catch(e){}
 let nt=[];try{const r=JSON.parse(localStorage.getItem('mybook.notif')||'[]');if(Array.isArray(r))nt=r}catch(e){}
+let nm=[];try{const r=JSON.parse(localStorage.getItem('mybook.msgs')||'[]');if(Array.isArray(r))nm=r}catch(e){}
 let imReady=false;
-const save=()=>{try{localStorage.setItem('mybook.todos',JSON.stringify(todos));localStorage.setItem('mybook.sessions',JSON.stringify(ds));localStorage.setItem('mybook.habits',JSON.stringify(hb));localStorage.setItem('mybook.goals',JSON.stringify(gl));localStorage.setItem('mybook.quotes',JSON.stringify(ql));localStorage.setItem('mybook.notif',JSON.stringify(nt))}catch(e){}setTimeout(()=>{try{sessNote()}catch(e){}},0)};
+const save=()=>{try{localStorage.setItem('mybook.todos',JSON.stringify(todos));localStorage.setItem('mybook.sessions',JSON.stringify(ds));localStorage.setItem('mybook.habits',JSON.stringify(hb));localStorage.setItem('mybook.goals',JSON.stringify(gl));localStorage.setItem('mybook.quotes',JSON.stringify(ql));localStorage.setItem('mybook.notif',JSON.stringify(nt));localStorage.setItem('mybook.msgs',JSON.stringify(nm))}catch(e){}setTimeout(()=>{try{sessNote()}catch(e){}},0)};
 const dk=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fmt=k=>{const p=k.split('-');return(+p[2])+' '+MF[p[1]-1]+' '+p[0]};
@@ -236,7 +240,7 @@ const ico='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="c
 
 function chime(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(c.destination);const s=c.currentTime+i*.12;g.gain.setValueAtTime(.18,s);g.gain.exponentialRampToValueAtTime(.001,s+.35);o.start(s);o.stop(s+.35)})}catch(e){}}
 
-function card(t,s,rm,dn){
+function card(t,s,rm,dn,gk){
   const cl=t.closed,dis=cl||s==='up';
   const cls=['card',s==='cf'?'cf':s==='on'?'on':s==='up'?'up':'',cl?'cl':'',isRun(t)?'rn':''].join(' ');
   const due=cl?'':`<label class="due">${ico} ${t.due?'Due '+rel(t.due):'Set due date'}<input type="date" data-a="due" data-id="${t.id}" value="${t.due||''}"></label>`;
@@ -246,17 +250,17 @@ function card(t,s,rm,dn){
   <div class="mt">${!cl&&!(t.created===dk()&&t.due===dk())?`<span>From ${fmt(t.created)}</span>`:''}${due}${t.appr?`<span class="ok">Approved ${fmt(t.appr)}</span>`:''}${t.done&&t.comp?`<span class="fin">Done ${fmt(t.comp)}</span>`:''}${cl?'<span>Closed '+(t.clo?fmt(t.clo):'')+'</span>':''}${!cl&&t.rec?'<span>Recovered '+fmt(t.rec)+'</span>':''}${sessMeta(t)}</div></div>
   ${s==='up'&&!cl?`<button class="btn" data-a="apr" data-id="${t.id}">Approve</button>`:''}
   ${cl?`<button class="btn rc" data-a="rec" data-id="${t.id}">Recover</button>`:''}${rm?`<button class="btn rc" data-a="hide" data-id="${t.id}">Remove</button>`:''}${cl?'':'<button class="grip" aria-label="Drag to reorder">⋮⋮</button>'}</div>`;
-  return `<div class="dr" data-dr="t:${s}${dn?'d':''}" data-id="${t.id}">`+(cl?h:`<div class="sw">${h}</div>`)+'</div>';
+  return `<div class="dr" data-dr="t:${gk||s}${dn?'d':''}" data-id="${t.id}">`+(cl?h:`<div class="sw">${h}</div>`)+'</div>';
 }
 function groups(list,day,todo){
   const dh=t=>t.done&&!t.closed&&t.comp===day;
-  return ['td','cf','on','up','dn'].map(s=>{
+  return ['td','on','up','dn'].map(s=>{
     let a,c=[];
     if(s==='dn')a=list.filter(t=>dh(t)&&!(todo&&t.hid));
-    else{a=list.filter(t=>!t.closed&&sec(t,day)===s&&!dh(t)&&!(todo&&t.done));c=list.filter(t=>t.closed&&sec(t,day)===s)}
+    else{const ins=t=>s==='td'?['td','cf'].includes(sec(t,day)):sec(t,day)===s;a=list.filter(t=>!t.closed&&ins(t)&&!dh(t)&&!(todo&&t.done));c=list.filter(t=>t.closed&&ins(t))}
     if(!a.length&&!c.length)return'';
     const lab=`<div class="sl" style="color:${SEC[s][1]}">${SEC[s][0]}${s==='dn'&&todo?' <button class="x" data-a="clrd" style="font-size:11px;margin-left:8px">Clear all</button>':''}</div>`;
-    return lab+[...a,...c].map(t=>card(t,s==='dn'?sec(t,day):s,s==='dn'&&todo,s==='dn')).join('');
+    return lab+[...a,...c].map(t=>card(t,sec(t,day),s==='dn'&&todo,s==='dn',s==='dn'?'x':s==='td'?'td':'')).join('');
   }).join('');
 }
 function render(){
@@ -297,7 +301,7 @@ const dayTasks=k=>todos.filter(t=>t.created===k||t.appr===k||(t.appr&&t.due===k)
 
 function addTask(title,day,cr){
   title=title.trim();if(!title)return;
-  todos.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,done:false,closed:false,appr:null,created:cr||dk(),createdAt:cr&&cr!==dk()?null:new Date().toISOString(),due:day,comp:null,clo:null});
+  todos.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,done:false,closed:false,appr:null,created:cr||dk(),createdAt:cr&&cr!==dk()?null:new Date().toISOString(),due:day,comp:null,clo:null});
   save();render();
 }
 function openMod(h){mc.innerHTML='<div class="hd"></div>'+h;mod.classList.add('o');document.body.classList.add('lock');document.getElementById('shell').inert=true;document.querySelector('nav').inert=true;if(!mp){mp=true;try{history.pushState({m:1},'')}catch(e){mp=false}}}
@@ -351,11 +355,16 @@ document.addEventListener('click',e=>{
   else if(a==='gpsv'){const g=gl.find(x=>x.id===el.dataset.id);if(g)doAch(g,'partial',+document.getElementById('gpc').value||50,document.getElementById('gpd').value.trim())}
   else if(a==='gnotes'){const g=gl.find(x=>x.id===el.dataset.id);if(g)goalMod(g,'notes')}
   else if(a==='gcancel')closeMod();
-      else if(a==='hlog'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c)habMod(c,hday,true)}
-  else if(a==='hls'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){const d=document.getElementById('hld').value||dk(),v=document.getElementById('hlt').value.trim();c.log=c.log||{};if(v)c.log[d]=v;else delete c.log[d];save();render();const s=document.getElementById('hlg');if(s)s.outerHTML=hLogHtml(c,d);toast(v?'Entry saved':'Entry removed')}}
-  else if(a==='hldel'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c&&c.log){delete c.log[el.dataset.d];save();render();const s=document.getElementById('hlg');if(s)s.outerHTML=hLogHtml(c,dk())}}
-  else if(a==='hle'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){document.getElementById('hld').value=el.dataset.d;const t=document.getElementById('hlt');t.value=(c.log||{})[el.dataset.d]||'';t.focus()}}
-  else if(a==='ntm')ntModal();
+      else if(a==='gldel'){const g=gl.find(x=>x.id===el.dataset.id);if(g&&g.log){if(el.dataset.arm)glDelete(g,el.dataset.d);else{el.dataset.arm='1';el.textContent='Delete?';el.style.cssText='color:#e5484d;font-size:12px;font-weight:600';setTimeout(()=>{el.dataset.arm='';el.textContent='×';el.style.cssText=''},3000)}}}
+  else if(a==='hldel'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c&&c.log){if(el.dataset.arm)hlDelete(c,el.dataset.d);else{el.dataset.arm='1';el.textContent='Delete?';el.style.cssText='color:#e5484d;font-size:12px;font-weight:600';setTimeout(()=>{el.dataset.arm='';el.textContent='×';el.style.cssText=''},3000)}}}
+  else if(a==='gle'){const g=gl.find(x=>x.id===el.dataset.id);if(g){glSwitch(g,el.dataset.d);const t=document.getElementById('glt');if(t)t.focus()}}
+  else if(a==='hle'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){habSwitch(c,el.dataset.d);const t=document.getElementById('hlt');if(t)t.focus()}}
+  else if(a==='nmnew')msgEdit(null,null);
+  else if(a==='nmedit'){const m=nm.find(x=>x.id===el.dataset.id);if(m)msgEdit(m,el.dataset.rid||null)}
+  else if(a==='nmsv'){const x=document.getElementById('nmx').value.trim();if(!x){toast('Write a message first.');return}const t=document.getElementById('nmt').value.trim();let m=nm.find(y=>y.id===el.dataset.id);if(m){m.title=t;m.text=x}else{m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),title:t,text:x};nm.push(m)}const r=nt.find(y=>y.id===el.dataset.rid);if(r){r.qid='m:'+m.id;r.last=null}save();ntModal()}
+  else if(a==='nmdel'){const m=nm.find(x=>x.id===el.dataset.id);if(!m)return;if(el.dataset.arm){nm=nm.filter(x=>x!==m);save();ntModal()}else{const t0=el.textContent;el.dataset.arm='1';el.textContent='Sure?';setTimeout(()=>{el.dataset.arm='';el.textContent=t0},2500)}}
+  else if(a==='hlog'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c)habMod(c,hday,true)}
+        else if(a==='ntm')ntModal();
   else if(a==='ntperm'){if('Notification' in window)Notification.requestPermission().then(()=>ntModal())}
   else if(a==='ntadd'){nt.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),time:'07:00',days:[0,1,2,3,4,5,6],qid:'random',on:true,last:null});save();ntModal()}
   else if(a==='ntday'){const r=nt.find(x=>x.id===el.dataset.id),d=+el.dataset.d;if(r){r.days=r.days.includes(d)?r.days.filter(x=>x!==d):[...r.days,d];r.last=null;save();ntModal()}}
@@ -387,10 +396,7 @@ document.addEventListener('click',e=>{
   else if(a==='gunarc'){const g=gl.find(x=>x.id===el.dataset.id);if(g){g.archived=null;save();closeMod();render()}}
   else if(a==='gsv'){const g=gl.find(x=>x.id===el.dataset.id);if(g){gRead(g);save();closeMod();render()}}
   else if(a==='gdel'){const g=gl.find(x=>x.id===el.dataset.id);if(!g)return;if(el.dataset.arm){loadIm();(g.imgs||[]).forEach(i=>delete im[i]);saveImgs();gl=gl.filter(x=>x!==g);save();closeMod();render()}else{el.dataset.arm='1';el.textContent='Sure?';setTimeout(()=>{el.dataset.arm='';el.textContent='Delete'},2500)}}
-  else if(a==='gls'){const g=gl.find(x=>x.id===el.dataset.id);if(g){const d=document.getElementById('gld').value||dk(),v=document.getElementById('glt').value.trim();g.log=g.log||{};if(v)g.log[d]=v;else delete g.log[d];save();render();const s=document.getElementById('glg');if(s)s.outerHTML=gLogHtml(g,d);toast(v?'Entry saved':'Entry removed')}}
-  else if(a==='gldel'){const g=gl.find(x=>x.id===el.dataset.id);if(g&&g.log){delete g.log[el.dataset.d];save();render();const s=document.getElementById('glg');if(s)s.outerHTML=gLogHtml(g,dk())}}
-  else if(a==='gle'){const g=gl.find(x=>x.id===el.dataset.id);if(g){document.getElementById('gld').value=el.dataset.d;const t=document.getElementById('glt');t.value=g.log[el.dataset.d]||'';t.focus()}}
-  else if(a==='hv'){hv=el.dataset.hv;if(hv==='month')hm=new Date(+hday.slice(0,4),+hday.slice(5,7)-1,1);render()}
+        else if(a==='hv'){hv=el.dataset.hv;if(hv==='month')hm=new Date(+hday.slice(0,4),+hday.slice(5,7)-1,1);render()}
   else if(a==='hs'){const s=+el.dataset.hs;if(hv==='month')hm=new Date(hm.getFullYear(),hm.getMonth()+s,1);else{const d=new Date(hday+'T00:00');d.setDate(d.getDate()+s);hday=dk(d)}render()}
   else if(a==='hdt'){hday=dk();render()}
   else if(a==='hgo'){hday=el.dataset.hd;hv='day';setTab('habits')}
@@ -416,7 +422,7 @@ function gcal(t){
   const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.title)+'&dates='+d.split('-').join('')+'/'+dk(n).split('-').join('')+'&details='+encodeURIComponent('Added from MyBook');
   window.open(u,'_blank','noopener');
 }
-const payload=()=>(loadIm(),JSON.stringify({app:'mybook',version:1,exported:new Date().toISOString(),todos,sessions:ds,habits:hb,goals:gl,quotes:ql,reminders:nt,images:im},null,2));
+const payload=()=>(loadIm(),JSON.stringify({app:'mybook',version:1,exported:new Date().toISOString(),todos,sessions:ds,habits:hb,goals:gl,quotes:ql,reminders:nt,messages:nm,images:im},null,2));
 function msg(s){const m=document.getElementById('dm');if(m)m.textContent=s}
 function exportData(){
   try{const b=new Blob([payload()],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mybook-backup-'+dk()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);msg('Backup downloaded.')}catch(e){msg('Download failed. Use Copy backup instead.')}
@@ -439,7 +445,7 @@ function applyImport(txt){
   let n=list.length;
   if(rep)todos=list;else{const ids=new Set(todos.map(t=>t.id));n=0;list.forEach(t=>{if(!ids.has(t.id)){todos.push(t);n++}})}
   const dl=(j&&Array.isArray(j.sessions)?j.sessions:[]).map(cleanD).filter(Boolean);if(rep)ds=dl;else{const di=new Set(ds.map(x=>x.id));dl.forEach(x=>{if(!di.has(x.id))ds.push(x)})}
-  impHabits(j&&j.habits,rep);impGoals(j&&j.goals,rep);impQuotes(j&&j.quotes,rep);impImgs(j&&j.images,rep);impNotif(j&&j.reminders,rep);
+  impHabits(j&&j.habits,rep);impGoals(j&&j.goals,rep);impQuotes(j&&j.quotes,rep);impImgs(j&&j.images,rep);impMsgs(j&&j.messages,rep);impNotif(j&&j.reminders,rep);
   save();render();msg((rep?'Replaced all tasks with ':'Imported ')+n+' task'+(n===1?'':'s')+'.');
 }
 function importText(){applyImport(document.getElementById('pt').value)}
@@ -455,7 +461,7 @@ function dataMod(){
   <textarea id="pt" rows="3" placeholder="Or paste backup JSON here…" style="margin-top:8px"></textarea>
   <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rp"> Replace all existing tasks (otherwise new tasks are merged in)</label>
   <div class="row" style="margin-top:10px"><button class="btn pp" data-a="imp">Import pasted backup</button></div></div>
-  <div class="sec2"><h4>Quote reminders</h4><button class="btn rc" data-a="ntm">Daily quote notifications</button></div><div class="sec2 insec"><h4>Install app</h4>${isApp?'<div class="note">MyBook is installed on this device.</div>':dip?'<button class="btn pp" data-a="inst" style="width:100%;padding:12px">Install MyBook</button>':isiOS?'<div class="note">On iPhone or iPad: tap Share, then “Add to Home Screen”.</div>':'<div class="note">Open your browser menu and choose “Install app” or “Add to Home screen”. This works once MyBook is hosted over HTTPS, such as on GitHub Pages.</div>'}</div>
+  <div class="sec2 insec"><h4>Install app</h4>${isApp?'<div class="note">MyBook is installed on this device.</div>':dip?'<button class="btn pp" data-a="inst" style="width:100%;padding:12px">Install MyBook</button>':isiOS?'<div class="note">On iPhone or iPad: tap Share, then “Add to Home Screen”.</div>':'<div class="note">Open your browser menu and choose “Install app” or “Add to Home screen”. This works once MyBook is hosted over HTTPS, such as on GitHub Pages.</div>'}</div>
   <div class="note" id="dm" style="margin-top:12px;font-weight:600;color:var(--p)"></div>`);
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMod()});
@@ -634,11 +640,12 @@ function gRead(g){
   if(v('gad')!==null&&g.achieved)g.achieved=v('gad')||g.achieved;
   if(v('gar')!==null&&g.archived)g.archived=v('gar')||g.archived;
   if(v('gcr'))g.created=v('gcr');
+  glKeepCur(g);
   const lv=document.getElementById('glv');if(lv&&g.achieved){g.level=lv.value;if(lv.value==='partial'){g.pct=+v('gpc')||50;g.pdet=(v('gpd')||'').trim()}else{g.pct=100;g.pdet=''}}
 }
 function gLogHtml(g,day){
   const lg=g.log||{},keys=Object.keys(lg).sort().reverse();
-  return `<div class="sec2" id="glg"><h4>What did you do to reach it?</h4><input type="date" class="inp" id="gld" value="${day}"><textarea id="glt" rows="3" placeholder="What did you do on this day toward the goal?" style="margin-top:8px">${esc(lg[day]||'')}</textarea><button class="btn pp" data-a="gls" data-id="${g.id}" style="width:100%;margin-top:8px;padding:11px">Save entry</button>${keys.map(d=>`<div class="gle"><div class="gh"><b>${fmt(d)}</b><button class="x" data-a="gldel" data-id="${g.id}" data-d="${d}" aria-label="Delete entry">×</button></div><div class="gt" data-a="gle" data-id="${g.id}" data-d="${d}">${esc(lg[d])}</div></div>`).join('')}</div>`;
+  return `<div class="sec2" id="glg"><h4>What did you do to reach it?</h4><input type="date" class="inp" id="gld" data-d0="${day}" value="${day}"><textarea id="glt" rows="3" placeholder="What did you do on this day toward the goal?" style="margin-top:8px">${esc(lg[day]||'')}</textarea><div class="note" style="margin:4px 0 8px">Saved when you press Save below.</div>${keys.map(d=>`<div class="gle"><div class="gh"><b>${fmt(d)}</b><button class="x" data-a="gldel" data-id="${g.id}" data-d="${d}" aria-label="Delete entry">×</button></div><div class="gt" data-a="gle" data-id="${g.id}" data-d="${d}">${esc(lg[d])}</div></div>`).join('')}</div>`;
 }
 function goalMod(g,focus,day){
   loadIm();gcur=g.id;day=day||dk();
@@ -650,7 +657,7 @@ function goalBox(day){
   const l=goalsOn(day);
   return `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><div><span class="bdg" style="background:rgba(186,117,23,.18);color:#ba7517">Goals</span><span style="font-size:11px;color:var(--mu)">${l.length} goal${l.length===1?'':'s'}</span></div><button class="btn rc" data-a="gnew" data-gd="${day}" style="padding:5px 10px">+ Add goal</button></div>${l.map(g=>{const t=(g.log||{})[day],s=gDay(g,day);return `<div class="srow" data-a="gopenh" data-id="${g.id}" data-gd="${day}"><div class="bd"><div class="tt">${esc(g.name)}</div><div class="mt"><span class="gst ${s[0]}">${s[1]}</span></div>${t?'<div class="gt">✎ '+esc(t)+'</div>':'<div class="gt mu">Tap to log what you did</div>'}</div></div>`}).join('')||'<div class="note">No goals for this day yet.</div>'}</div>`;
 }
-document.addEventListener('change',e=>{if(e.target.id==='gld'){const g=gl.find(x=>x.id===gcur),t=document.getElementById('glt');if(g&&t)t.value=(g.log||{})[e.target.value]||''}});
+
 const dataDays=c=>Object.keys(hb.data).filter(d=>hb.data[d][c.id]!=null&&hb.data[d][c.id]!=='').length;
 const hasData=c=>dataDays(c)>0;
 function habDelAsk(c){
@@ -803,7 +810,7 @@ function quoteView(){
   const act=ql.filter(q=>!q.archived),arc=ql.filter(q=>q.archived);
   cnt.textContent=act.length+' saved · '+arc.length+' archived · press and hold a quote to reorder';
   const empty='<div class="empty">Nothing here yet. Tap + to save a quote.</div>';
-  const seg=`<div class="hbar"><div class="seg">${[['list','List'],['swipe','Scroll'],['arc','Archived '+arc.length]].map(s=>`<button class="${qv===s[0]?'a':''}" data-a="qv" data-qv="${s[0]}">${s[1]}</button>`).join('')}<button data-a="ntm" aria-label="Quote reminders">🔔</button></div>${qv==='swipe'?`<div class="zm"><button data-a="qzm" data-z="1" aria-label="Zoom out">−</button><b>${Math.round(100/qz)}%</b><button data-a="qzm" data-z="-1" aria-label="Zoom in">+</button></div>`:''}</div>`;
+  const seg=`<div class="hbar"><div class="seg">${[['list','List'],['swipe','Scroll'],['arc','Archived '+arc.length]].map(s=>`<button class="${qv===s[0]?'a':''}" data-a="qv" data-qv="${s[0]}">${s[1]}</button>`).join('')}</div>${qv==='swipe'?`<div class="zm"><button data-a="qzm" data-z="1" aria-label="Zoom out">−</button><b>${Math.round(100/qz)}%</b><button data-a="qzm" data-z="-1" aria-label="Zoom in">+</button></div>`:''}</div>`;
   let b;
   if(qv==='swipe'){
     qi=Math.min(qi,Math.max(0,act.length-1));
@@ -856,6 +863,7 @@ function hRead(c){
   if(v('hma'))c.closed=v('hma');
   if(v('hmr'))c.rec=v('hmr');
   if(v('hmp'))c.closedPrev=v('hmp');
+  hlKeepCur(c);
   const ec=document.getElementById('hec');
   if(ec)c.est=ec.checked?(v('hes')||dk()):null;
 }
@@ -1036,7 +1044,7 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('touchmove',e=>{if(qdg&&qdg.active)e.preventDefault()},{passive:false});
 function ntPick(r){const a=ql.filter(q=>!q.archived);return(r.qid!=='random'&&a.find(q=>q.id===r.qid))||a[Math.floor(Math.random()*a.length)]||null}
 async function fireNote(r,test){
-  const q=ntPick(r),title='Quote of the day',body=q?q.text+(q.author?' — '+q.author:''):'Open MyBook to add a quote.';
+  const {title,body}=ntMsg(r);
   if(!('Notification' in window)||Notification.permission!=='granted'){toast(test?'Allow notifications first.':body.slice(0,90));return}
   try{
     const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?await navigator.serviceWorker.getRegistration():null;
@@ -1044,7 +1052,7 @@ async function fireNote(r,test){
     else new Notification(title,{body,icon:NI});
   }catch(e){try{new Notification(title,{body})}catch(_){}}
 }
-function ntTick(){
+function ntTick(){ntMigrate();
   const now=new Date(),day=now.getDay(),today=dk(now),mins=now.getHours()*60+now.getMinutes();let ch=false;
   nt.forEach(r=>{
     if(!r.on||!r.days.includes(day)||r.last===today)return;
@@ -1060,26 +1068,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntTick()})
 setTimeout(ntTick,1500);
 function impNotif(a,rep){
   if(!Array.isArray(a))return;
-  const l=a.filter(r=>r&&r.id&&/^[0-9]{2}:[0-9]{2}$/.test(r.time)&&Array.isArray(r.days)).map(r=>({id:String(r.id),time:r.time,days:r.days.filter(d=>d>=0&&d<=6),qid:String(r.qid||'random'),on:r.on!==false,last:null}));
+  const l=a.filter(r=>r&&r.id&&/^[0-9]{2}:[0-9]{2}$/.test(r.time)&&Array.isArray(r.days)).map(r=>({id:String(r.id),time:r.time,days:r.days.filter(d=>d>=0&&d<=6),qid:String(r.qid||'random'),text:String(r.text||''),title:String(r.title||''),on:r.on!==false,last:null}));
   if(rep){nt=l;return}
   const ids=new Set(nt.map(r=>r.id));l.forEach(r=>{if(!ids.has(r.id))nt.push(r)});
 }
-const ntRow=r=>`<div class="box"><div style="display:flex;align-items:center;gap:12px"><input type="time" class="inp" style="max-width:140px" value="${r.time}" data-nt="time" data-id="${r.id}"><label class="chkl" style="margin:0"><input type="checkbox" data-nt="on" data-id="${r.id}" ${r.on?'checked':''}> On</label></div><div class="chips">${[0,1,2,3,4,5,6].map(d=>`<button class="chip ${r.days.includes(d)?'on':''}" data-a="ntday" data-id="${r.id}" data-d="${d}">${'SMTWTFS'[d]}</button>`).join('')}</div><label class="fl">Quote</label><select class="inp" data-nt="q" data-id="${r.id}"><option value="random" ${r.qid==='random'?'selected':''}>Random from my quotes</option>${ql.filter(q=>!q.archived).map(q=>`<option value="${q.id}" ${r.qid===q.id?'selected':''}>${esc(q.text.length>50?q.text.slice(0,50)+'…':q.text)}</option>`).join('')}</select><div class="row"><button class="btn gy" data-a="nttest" data-id="${r.id}">Test</button><button class="btn gy" data-a="ntics" data-id="${r.id}">Add to calendar</button><button class="btn gy" data-a="ntdel" data-id="${r.id}">Delete</button></div></div>`;
-function ntModal(){
-  const perm='Notification' in window?Notification.permission:'unsupported';
-  openMod(`<h3>Quote reminders</h3><div class="note" style="font-size:13px">${perm==='granted'?'Notifications are on.':perm==='denied'?'Notifications are blocked in your browser settings.':perm==='unsupported'?'This browser does not support notifications.':'Allow notifications to get your quote.'}</div>${perm==='default'?'<div class="row"><button class="btn pp" data-a="ntperm">Allow notifications</button></div>':''}${nt.map(ntRow).join('')||'<div class="note" style="margin-top:10px">No reminders yet.</div>'}<div class="row"><button class="btn pp" data-a="ntadd">+ Add reminder</button></div><div class="note">Reminders show while MyBook is open or running in the background. For one that always rings, even when the app is closed, tap “Add to calendar” on a reminder.</div>`);
-}
 function ntIcs(r){
-  const q=ntPick(r),e2=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
-  const body=q?q.text+(q.author?' — '+q.author:''):'Open MyBook for your quote of the day.';
+  const M=ntMsg(r),e2=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const body=M.body;
   const now=new Date(),by=r.days.map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join(',');
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyBook//EN','BEGIN:VEVENT','UID:'+r.id+'@mybook','DTSTAMP:'+now.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART:'+dk(now).split('-').join('')+'T'+r.time.replace(':','')+'00','DURATION:PT15M',...(by?['RRULE:FREQ=WEEKLY;BYDAY='+by]:[]),'SUMMARY:'+e2('Quote of the day'),'DESCRIPTION:'+e2(body),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+e2(body),'END:VALARM','END:VEVENT','END:VCALENDAR'];
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyBook//EN','BEGIN:VEVENT','UID:'+r.id+'@mybook','DTSTAMP:'+now.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART:'+dk(now).split('-').join('')+'T'+r.time.replace(':','')+'00','DURATION:PT15M',...(by?['RRULE:FREQ=WEEKLY;BYDAY='+by]:[]),'SUMMARY:'+e2(M.title),'DESCRIPTION:'+e2(body),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+e2(body),'END:VALARM','END:VEVENT','END:VCALENDAR'];
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='mybook-quote-reminder.ics';document.body.appendChild(a);a.click();a.remove();toast('Open the file to add it to your calendar.')}catch(e){toast('Could not create the calendar file.')}
 }
 document.addEventListener('change',e=>{
   const x=e.target,n=x.dataset&&x.dataset.nt;if(!n)return;
   const r=nt.find(k=>k.id===x.dataset.id);if(!r)return;
-  if(n==='time')r.time=x.value||'07:00';else if(n==='on')r.on=x.checked;else if(n==='q')r.qid=x.value;
+  if(n==='time')r.time=x.value||'07:00';else if(n==='on')r.on=x.checked;else if(n==='q'){if(x.value==='__new'){msgEdit(null,r.id);return}r.qid=x.value;r.last=null;save();ntModal();return}
   r.last=null;save();
 });
 function runsAll(){return[...ds.filter(x=>!x.e).map(x=>({k:'d'+x.id,title:x.name,s:x.s})),...todos.flatMap(t=>(t.sessions||[]).filter(q=>!q.e).map(q=>({k:'t'+t.id+'|'+q.s,title:t.title,s:q.s})))]}
@@ -1112,15 +1115,72 @@ let NI='icon-192.png',NB='badge-96.png',hcur=null;
 try{NI=new URL('icon-192.png',location.href).href;NB=new URL('badge-96.png',location.href).href}catch(e){}
 function hLogHtml(c,day){
   const lg=c.log||{},keys=Object.keys(lg).sort().reverse();
-  return `<div class="sec2" id="hlg"><h4>Habit log</h4><input type="date" class="inp" id="hld" value="${day}"><textarea id="hlt" rows="3" placeholder="How did it go on this day? What did you do?" style="margin-top:8px">${esc(lg[day]||'')}</textarea><button class="btn pp" data-a="hls" data-hc="${c.id}" style="width:100%;margin-top:8px;padding:11px">Save entry</button>${keys.map(d=>`<div class="gle"><div class="gh"><b>${fmt(d)}</b><button class="x" data-a="hldel" data-hc="${c.id}" data-d="${d}" aria-label="Delete entry">×</button></div><div class="gt" data-a="hle" data-hc="${c.id}" data-d="${d}">${esc(lg[d])}</div></div>`).join('')}</div>`;
+  return `<div class="sec2" id="hlg"><h4>Habit log</h4><input type="date" class="inp" id="hld" data-d0="${day}" value="${day}"><textarea id="hlt" rows="3" placeholder="How did it go on this day? What did you do?" style="margin-top:8px">${esc(lg[day]||'')}</textarea><div class="note" style="margin:4px 0 8px">Saved when you press Save below.</div>${keys.map(d=>`<div class="gle"><div class="gh"><b>${fmt(d)}</b><button class="x" data-a="hldel" data-hc="${c.id}" data-d="${d}" aria-label="Delete entry">×</button></div><div class="gt" data-a="hle" data-hc="${c.id}" data-d="${d}">${esc(lg[d])}</div></div>`).join('')}</div>`;
 }
-document.addEventListener('change',e=>{
-  if(e.target.id!=='hld')return;
-  const c=hb.cols.find(x=>x.id===hcur),t=document.getElementById('hlt');
-  if(c&&t)t.value=(c.log||{})[e.target.value]||'';
-});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){snSet=new Set();try{sessNote()}catch(e){}}});
 setTimeout(()=>{try{sessNote()}catch(e){}},1200);
+function ntMigrate(){
+  let ch=false;
+  nt.forEach(r=>{if(r.qid==='custom'){const x=(r.text||'').trim();if(x){const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,4),title:(r.title||'').trim(),text:x};nm.push(m);r.qid='m:'+m.id}else r.qid='random';delete r.text;delete r.title;ch=true}});
+  if(ch)save();
+}
+function ntMsg(r){
+  if(r.qid&&r.qid.indexOf('m:')===0){const m=nm.find(x=>x.id===r.qid.slice(2));if(m)return{title:m.title||'Reminder',body:m.text||'Reminder'}}
+  const q=ntPick(r);
+  return{title:'Quote of the day',body:q?q.text+(q.author?' — '+q.author:''):'Open MyBook to add a quote.'};
+}
+function impMsgs(a,rep){
+  if(!Array.isArray(a))return;
+  const l=a.filter(m=>m&&m.id&&typeof m.text==='string').map(m=>({id:String(m.id),title:String(m.title||''),text:m.text}));
+  if(rep){nm=l;return}
+  const ids=new Set(nm.map(m=>m.id));l.forEach(m=>{if(!ids.has(m.id))nm.push(m)});
+}
+const ntRow=r=>{
+  const sm=r.qid&&r.qid.indexOf('m:')===0?nm.find(x=>x.id===r.qid.slice(2)):null;
+  return `<div class="box"><div style="display:flex;align-items:center;gap:12px"><input type="time" class="inp" style="max-width:140px" value="${r.time}" data-nt="time" data-id="${r.id}"><label class="chkl" style="margin:0"><input type="checkbox" data-nt="on" data-id="${r.id}" ${r.on?'checked':''}> On</label></div><div class="chips">${[0,1,2,3,4,5,6].map(d=>`<button class="chip ${r.days.includes(d)?'on':''}" data-a="ntday" data-id="${r.id}" data-d="${d}">${'SMTWTFS'[d]}</button>`).join('')}</div><label class="fl">Message</label><select class="inp" data-nt="q" data-id="${r.id}"><option value="random" ${r.qid==='random'?'selected':''}>Random from my quotes</option>${nm.length?`<optgroup label="My messages">${nm.map(m=>`<option value="m:${m.id}" ${r.qid==='m:'+m.id?'selected':''}>${esc((m.title||m.text).slice(0,50))}</option>`).join('')}</optgroup>`:''}<optgroup label="Quotes">${ql.filter(q=>!q.archived).map(q=>`<option value="${q.id}" ${r.qid===q.id?'selected':''}>${esc(q.text.length>50?q.text.slice(0,50)+'…':q.text)}</option>`).join('')}</optgroup><option value="__new">+ New custom text…</option></select>${sm?`<div class="gt">${esc(sm.text.length>100?sm.text.slice(0,100)+'…':sm.text)}</div><button class="btn rc" data-a="nmedit" data-id="${sm.id}" data-rid="${r.id}" style="margin-top:6px;padding:6px 12px">Edit message</button>`:''}<div class="row"><button class="btn gy" data-a="nttest" data-id="${r.id}">Test</button><button class="btn gy" data-a="ntics" data-id="${r.id}">Add to calendar</button><button class="btn gy" data-a="ntdel" data-id="${r.id}">Delete</button></div></div>`;
+};
+function ntModal(){
+  ntMigrate();
+  const perm='Notification' in window?Notification.permission:'unsupported';
+  const msgs=nm.map(m=>`<div class="gle"><div class="gh"><b>${esc(m.title||'Message')}</b><span><button class="x" data-a="nmedit" data-id="${m.id}" aria-label="Edit message">✎</button><button class="x" data-a="nmdel" data-id="${m.id}" aria-label="Delete message">🗑</button></span></div><div class="gt" style="color:var(--tx)">${esc(m.text)}</div></div>`).join('');
+  openMod(`<h3>Reminders</h3><div class="note" style="font-size:13px">${perm==='granted'?'Notifications are on.':perm==='denied'?'Notifications are blocked in your browser settings.':perm==='unsupported'?'This browser does not support notifications.':'Allow notifications to get your reminders.'}</div>${perm==='default'?'<div class="row"><button class="btn pp" data-a="ntperm">Allow notifications</button></div>':''}${nt.map(ntRow).join('')||'<div class="note" style="margin-top:10px">No reminders yet.</div>'}<div class="row"><button class="btn pp" data-a="ntadd">+ Add reminder</button></div><div class="sec2"><h4>Saved messages</h4>${msgs||'<div class="note">Your own reminder texts are saved here, so you can reuse, edit or delete them.</div>'}<button class="btn rc" data-a="nmnew" style="margin-top:8px;padding:9px 14px">+ Add message</button></div><div class="note">Reminders show while MyBook is open or running in the background. For one that always rings, even when the app is closed, tap “Add to calendar” on a reminder.</div>`);
+}
+function msgEdit(m,rid){
+  openMod(`<h3>${m?'Edit message':'New message'}</h3><label class="fl">Title (optional)</label><input class="inp" id="nmt" maxlength="60" value="${esc(m?m.title:'')}" placeholder="For example: Good morning"><label class="fl">Message</label><textarea class="inp" id="nmx" rows="4" placeholder="Write your reminder message…">${esc(m?m.text:'')}</textarea><div class="row">${m?`<button class="btn gy" data-a="nmdel" data-id="${m.id}">Delete</button>`:''}<button class="btn gy" data-a="ntm">Cancel</button><button class="btn pp" data-a="nmsv" data-id="${m?m.id:''}" data-rid="${rid||''}">Save</button></div>`);
+  setTimeout(()=>document.getElementById('nmx').focus(),50);
+}
+function glSwitch(g,nd){
+  const di=document.getElementById('gld'),t=document.getElementById('glt');
+  if(di&&t){const p=di.dataset.d0||nd,v=t.value.trim();g.log=g.log||{};if(v)g.log[p]=v;else delete g.log[p];save()}
+  const s=document.getElementById('glg');if(s)s.outerHTML=gLogHtml(g,nd);
+}
+function habSwitch(c,nd){
+  const di=document.getElementById('hld'),t=document.getElementById('hlt');
+  if(di&&t){const p=di.dataset.d0||nd,v=t.value.trim();c.log=c.log||{};if(v)c.log[p]=v;else delete c.log[p];save()}
+  const s=document.getElementById('hlg');if(s)s.outerHTML=hLogHtml(c,nd);
+}
+function glKeepCur(g){
+  const di=document.getElementById('gld'),t=document.getElementById('glt');
+  if(di&&t){const d=di.value||di.dataset.d0||dk(),v=t.value.trim();g.log=g.log||{};if(v)g.log[d]=v;else delete g.log[d]}
+}
+function hlKeepCur(c){
+  const di=document.getElementById('hld'),t=document.getElementById('hlt');
+  if(di&&t){const d=di.value||di.dataset.d0||dk(),v=t.value.trim();c.log=c.log||{};if(v)c.log[d]=v;else delete c.log[d]}
+}
+function glDelete(g,d){
+  const di=document.getElementById('gld'),t=document.getElementById('glt'),cur=(di&&di.value)||dk(),typed=t?t.value.trim():'';
+  delete g.log[d];if(cur!==d&&typed)g.log[cur]=typed;
+  save();render();const s=document.getElementById('glg');if(s)s.outerHTML=gLogHtml(g,cur);
+}
+function hlDelete(c,d){
+  const di=document.getElementById('hld'),t=document.getElementById('hlt'),cur=(di&&di.value)||dk(),typed=t?t.value.trim():'';
+  delete c.log[d];if(cur!==d&&typed)c.log[cur]=typed;
+  save();render();const s=document.getElementById('hlg');if(s)s.outerHTML=hLogHtml(c,cur);
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='gld'){const g=gl.find(x=>x.id===gcur);if(g)glSwitch(g,e.target.value||e.target.dataset.d0)}
+  else if(e.target.id==='hld'){const c=hb.cols.find(x=>x.id===hcur);if(c)habSwitch(c,e.target.value||e.target.dataset.d0)}
+});
 setInterval(()=>{document.querySelectorAll('.live').forEach(el=>{el.textContent=clk(Date.now()-new Date(el.dataset.s))})},1000);
 const lpCancel=()=>{clearTimeout(lpT);lpT=null};
 document.addEventListener('pointerdown',e=>{
