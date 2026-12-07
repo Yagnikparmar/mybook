@@ -254,13 +254,13 @@ function card(t,s,rm,dn,gk){
 }
 function groups(list,day,todo){
   const dh=t=>t.done&&!t.closed&&t.comp===day;
-  return ['td','on','up','dn'].map(s=>{
+  return ['td','cf','on','up','dn'].map(s=>{
     let a,c=[];
     if(s==='dn')a=list.filter(t=>dh(t)&&!(todo&&t.hid));
-    else{const ins=t=>s==='td'?['td','cf'].includes(sec(t,day)):sec(t,day)===s;a=list.filter(t=>!t.closed&&ins(t)&&!dh(t)&&!(todo&&t.done));c=list.filter(t=>t.closed&&ins(t))}
+    else{a=list.filter(t=>!t.closed&&sec(t,day)===s&&!dh(t)&&!(todo&&t.done));c=list.filter(t=>t.closed&&sec(t,day)===s)}
     if(!a.length&&!c.length)return'';
     const lab=`<div class="sl" style="color:${SEC[s][1]}">${SEC[s][0]}${s==='dn'&&todo?' <button class="x" data-a="clrd" style="font-size:11px;margin-left:8px">Clear all</button>':''}</div>`;
-    return lab+[...a,...c].map(t=>card(t,sec(t,day),s==='dn'&&todo,s==='dn',s==='dn'?'x':s==='td'?'td':'')).join('');
+    return lab+[...a,...c].map(t=>card(t,s==='dn'?sec(t,day):s,s==='dn'&&todo,s==='dn')).join('');
   }).join('');
 }
 function render(){
