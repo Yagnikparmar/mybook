@@ -202,6 +202,8 @@ mark{background:rgba(255,200,0,.35);color:inherit;border-radius:3px;padding:0 1p
 .bell{right:58px}
 .inst{right:100px}
 @media (min-width:900px){.bell{right:84px}.inst{right:128px}}
+.ht td.nt{text-align:left;min-width:calc(150px*var(--z,1));max-width:calc(260px*var(--z,1))}
+#ni{min-height:48px;max-height:40vh;overflow-y:auto;line-height:1.4}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -274,7 +276,7 @@ function render(){
     ttl.textContent='My To-Do';cnt.textContent=dn+' of '+act.length+' tasks done';
     bar.style.display='';bar.firstChild.style.width=(act.length?dn/act.length*100:0)+'%';
     app.innerHTML=(groups(todos,today,true)||'<div class="empty">No tasks yet. Add your first one below.</div>')+
-     `<div class="add"><textarea id="ni" rows="1" placeholder="Add a task… (Enter for new line)"></textarea><button class="plus" data-a="add">+</button></div>`;
+     `<div class="add"><textarea id="ni" rows="1" placeholder="Add a task… (Enter for new line)"></textarea><button class="plus" data-a="add">+</button></div><div style="height:70px"></div><button class="fab" data-a="tnew" aria-label="Add task" style="background:var(--p)">+</button>`;
   }else if(tab==='hist'){if(!sel)sel=dk();
     hd.style.display='';sub.textContent='';ttl.textContent='History';cnt.textContent='Tap any day to view or add entries';bar.style.display='none';
     const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
@@ -348,7 +350,7 @@ document.addEventListener('click',e=>{
   else if(a==='hdel'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(!c)return;if(hasData(c))habDelAsk(c);else{hb.cols=hb.cols.filter(x=>x!==c);save();habBack();render()}}
   else if(a==='hkeep'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c)habClose(c)}
   else if(a==='herase'){if(el.dataset.fc&&!el.dataset.arm){el.dataset.arm='1';el.textContent='Sure?';setTimeout(()=>{el.dataset.arm='';el.textContent='🗑'},2500);return}const id=el.dataset.hc;hb.cols=hb.cols.filter(x=>x.id!==id);for(const d in hb.data){delete hb.data[d][id];if(!Object.keys(hb.data[d]).length)delete hb.data[d]}save();habBack();render()}
-  else if(a==='hreopen'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){c.closedPrev=c.closed;c.closed=null;c.rec=dk();save();habBack();render();toast('Habit recovered')}}
+  else if(a==='hreopen'){const c=hb.cols.find(x=>x.id===el.dataset.hc);if(c){if(c.closedPrev&&c.rec)c.gaps=(c.gaps||[]).concat([{a:c.closedPrev,b:c.rec}]);c.closedPrev=c.closed;c.closed=null;c.rec=dk();save();habBack();render();toast('Habit recovered')}}
   else if(a==='gach'||a==='gach2'){const g=gl.find(x=>x.id===el.dataset.id);if(g){if(a==='gach2')gRead(g);if(g.achieved){g.achieved=null;g.level=null;g.pct=null;g.pdet='';save();render();closeMod()}else{save();goalAch(g)}}}
   else if(a==='gfull'){const g=gl.find(x=>x.id===el.dataset.id);if(g)doAch(g,'full')}
   else if(a==='gpart'){const g=gl.find(x=>x.id===el.dataset.id);if(g)goalPart(g)}
@@ -383,6 +385,8 @@ document.addEventListener('click',e=>{
   else if(a==='gimgadd'){document.getElementById('gimg').click()}
   else if(a==='gimgv'){lightbox(im[el.dataset.i])}
   else if(a==='gimgd'){const g=gl.find(x=>x.id===el.dataset.id);if(g){loadIm();g.imgs=(g.imgs||[]).filter(x=>x!==el.dataset.i);delete im[el.dataset.i];saveImgs();save();const s=document.getElementById('gim');if(s)s.outerHTML=gImgHtml(g);render()}}
+  else if(a==='tnew')taskNew();
+  else if(a==='tadd'){const v=document.getElementById('tnx').value.trim();if(!v){toast('Write the task first.');return}addTask(v,document.getElementById('tnd').value||null);closeMod();toast('Task added')}
   else if(a==='hmv'){hmv=el.dataset.hmv;render()}
   else if(a==='hz'){hz=Math.min(1.6,Math.max(.4,Math.round((hz+(+el.dataset.z)*.15)*100)/100));try{localStorage.setItem('mybook.hz',hz)}catch(e){}render()}
   else if(a==='hfit')habFit();
@@ -544,7 +548,7 @@ function habInput(x,fin){
 }
 function impHabits(h,rep){
   if(!h||!Array.isArray(h.cols))return;
-  const cols=h.cols.filter(c=>c&&c.id&&typeof c.name==='string'&&HTYPES[c.type]).map(c=>({id:String(c.id),name:c.name,type:c.type,closed:okd(c.closed),made:okd(c.made),est:okd(c.est),rec:okd(c.rec),closedPrev:okd(c.closedPrev),details:String(c.details||''),log:(()=>{const o={};if(c.log&&typeof c.log==='object')for(const d in c.log)if(okd(d)&&typeof c.log[d]==='string')o[d]=c.log[d];return o})()}));
+  const cols=h.cols.filter(c=>c&&c.id&&typeof c.name==='string'&&HTYPES[c.type]).map(c=>({id:String(c.id),name:c.name,type:c.type,closed:okd(c.closed),made:okd(c.made),est:okd(c.est),rec:okd(c.rec),closedPrev:okd(c.closedPrev),details:String(c.details||''),gaps:Array.isArray(c.gaps)?c.gaps.filter(g=>g&&okd(g.a)&&okd(g.b)).map(g=>({a:g.a,b:g.b})):[],log:(()=>{const o={};if(c.log&&typeof c.log==='object')for(const d in c.log)if(okd(d)&&typeof c.log[d]==='string')o[d]=c.log[d];return o})()}));
   const data=h.data&&typeof h.data==='object'?h.data:{};
   if(rep){hb={cols,data,seeded:true};return}
   const ids=new Set(hb.cols.map(c=>c.id));cols.forEach(c=>{if(!ids.has(c.id))hb.cols.push(c)});
@@ -559,17 +563,17 @@ function habCard(c,v){
   return `<div class="box hc" data-dr="h:day" data-id="${c.id}"><div class="hn" style="display:flex;justify-content:space-between;align-items:center"><span data-a="hopen" data-hc="${c.id}" style="cursor:pointer">${esc(c.name)}${c.est?' ★':''}</span><span style="display:flex;align-items:center;gap:2px"><button class="x" data-a="hlog" data-hc="${c.id}" aria-label="Habit log" style="font-size:15px">✎</button><button class="grip" aria-label="Drag to reorder">⋮⋮</button></span></div>${(c.log||{})[hday]?'<div class="gt" style="margin:-2px 0 6px">✎ '+esc(c.log[hday])+'</div>':''}${c.details?'<div class="gt" style="margin:-4px 0 8px">'+esc(c.details.length>120?c.details.slice(0,120)+'…':c.details)+'</div>':''}${b}</div>`;
 }
 function habTable(){
-  const y=hm.getFullYear(),mo=hm.getMonth(),n=new Date(y,mo+1,0).getDate(),cols=hb.cols.filter(c=>colIn(c,y,mo)),today=dk();
+  const y=hm.getFullYear(),mo=hm.getMonth(),n=new Date(y,mo+1,0).getDate(),cols=hb.cols.filter(c=>colIn(c,y,mo)),today=dk(),hasN=Array.from({length:n},(_,i)=>habNotes(cols,dk(new Date(y,mo,i+1)))).some(Boolean);
   let rows='';
-  for(let i=1;i<=n;i++){const k=dk(new Date(y,mo,i)),d=hb.data[k]||{},w=new Date(y,mo,i).getDay();
-    rows+=`<tr class="${k===today?'tr':''} ${w===0||w===6?'we':''}" data-a="hgo" data-hd="${k}"><td class="sd">${String(i).padStart(2,'0')} ${'SMTWTFS'[w]}</td>${cols.map(c=>`<td>${(c.closed&&k>c.closed)||(c.made&&k<c.made&&d[c.id]==null)?'–':cellTxt(c,d[c.id])}</td>`).join('')}</tr>`}
+  for(let i=1;i<=n;i++){const k=dk(new Date(y,mo,i)),d=hb.data[k]||{},w=new Date(y,mo,i).getDay(),nts=habNotes(cols,k);
+    rows+=`<tr class="${k===today?'tr':''} ${w===0||w===6?'we':''}" data-a="hgo" data-hd="${k}"><td class="sd">${String(i).padStart(2,'0')} ${'SMTWTFS'[w]}</td>${cols.map(c=>`<td>${hbDash(c,k,d[c.id])?'–':cellTxt(c,d[c.id])}</td>`).join('')}${hasN?`<td class="nt" title="${esc(nts)}">${esc(nts)}</td>`:''}</tr>`}
   const sum=c=>{const vs=[];for(let i=1;i<=n;i++){const v=(hb.data[dk(new Date(y,mo,i))]||{})[c.id];if(v!=null&&v!=='')vs.push(v)}
     if(!vs.length)return'';
     if(c.type==='bool')return vs.length+'/'+n;
     if(c.type==='num'){const s=vs.reduce((a,b)=>a+(+b||0),0);return'Σ '+(s%1?s.toFixed(1):s)}
     if(c.type==='pct')return Math.round(vs.reduce((a,b)=>a+(+b||0),0)/vs.length)+'% avg';
     return vs.length+' logged'};
-  return `<div class="tw" style="--z:${hz};${hz<1?'max-height:none':''}"><table class="ht"><thead><tr><th class="sd">Date</th>${cols.map(c=>`<th>${esc(c.name)}${c.closed?'<br><small>closed '+fmt(c.closed)+'</small>':''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="sd">Total</td>${cols.map(c=>`<td>${sum(c)}</td>`).join('')}</tr></tfoot></table></div>`;
+  return `<div class="tw" style="--z:${hz};${hz<1?'max-height:none':''}"><table class="ht"><thead><tr><th class="sd">Date</th>${cols.map(c=>`<th>${esc(c.name)}${c.closed?'<br><small>closed '+fmt(c.closed)+'</small>':''}</th>`).join('')}${hasN?'<th>Notes</th>':''}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="sd">Total</td>${cols.map(c=>`<td>${sum(c)}</td>`).join('')}${hasN?'<td></td>':''}</tr></tfoot></table></div>`;
 }
 function habView(){
   const hd=document.querySelector('header'),app=document.getElementById('app'),cols=hb.cols;
@@ -746,7 +750,7 @@ function editMod(t){
   setTimeout(()=>document.getElementById('et').focus(),50);
 }
 function modeBar(){
-  return `<div class="hbar"><div class="seg"><button class="${hmv==='table'?'a':''}" data-a="hmv" data-hmv="table">Table</button><button class="${hmv==='graph'?'a':''}" data-a="hmv" data-hmv="graph">Graph</button></div>${hmv==='table'?`<div class="zm"><button data-a="hz" data-z="-1" aria-label="Zoom out">−</button><b>${Math.round(hz*100)}%</b><button data-a="hz" data-z="1" aria-label="Zoom in">+</button><button data-a="hfit">Fit month</button></div>`:''}</div>`;
+  return `<div class="hbar"><div class="seg"><button class="${hmv==='table'?'a':''}" data-a="hmv" data-hmv="table">Table</button><button class="${hmv==='graph'?'a':''}" data-a="hmv" data-hmv="graph">Graph</button></div>${hmv==='table'?`<div class="zm"><button data-a="hz" data-z="-1" aria-label="Zoom out">−</button><b>${Math.round(hz*100)}%</b><button data-a="hz" data-z="1" aria-label="Zoom in">+</button><button data-a="hfit">Fit month</button><button data-a="hxls">⬇ Excel</button></div>`:''}</div>`;
 }
 function habGraph(){
   const y=hm.getFullYear(),mo=hm.getMonth(),n=new Date(y,mo+1,0).getDate(),ym=y*12+mo;
@@ -839,7 +843,7 @@ function colIn(c,y,mo){
 const rel=k=>{const n=dd(k,dk());return n===0?'today':n===1?'tomorrow':n===-1?'yesterday':fmt(k)};
 const hpill=x=>{const c=x.hid&&hb.cols.find(k=>k.id===x.hid);return c?'<span class="pill">'+esc(c.name)+'</span>':''};
 const habBack=()=>{if(mod.classList.contains('o')&&hfrom==='man')habMan();else closeMod()};
-function habClose(c){c.closed=dk();c.rec=null;c.closedPrev=null;save();habBack();render();toast('Habit archived. Its history is kept.')}
+function habClose(c){if(c.closedPrev&&c.rec)c.gaps=(c.gaps||[]).concat([{a:c.closedPrev,b:c.rec}]);c.closed=dk();c.rec=null;c.closedPrev=null;save();habBack();render();toast('Habit archived. Its history is kept.')}
 const habRow=c=>`<div class="gcard ${c.closed?'arc':c.est?'ach':'on'}" data-a="hopen" data-hc="${c.id}"><div class="bd"><div class="tt">${esc(c.name)}</div><div class="mt"><span>${HTYPES[c.type]}</span>${c.made?'<span>Created '+fmt(c.made)+'</span>':''}${c.est?'<span class="fin">Established '+fmt(c.est)+'</span>':''}${c.closed?'<span>Archived '+fmt(c.closed)+'</span>':''}${c.rec&&!c.closed?'<span>Recovered '+fmt(c.rec)+'</span>':''}</div>${c.details?'<div class="gt">'+esc(c.details.length>90?c.details.slice(0,90)+'…':c.details)+'</div>':''}</div>${c.closed?`<button class="btn rc" data-a="hreopen" data-hc="${c.id}">Recover</button>`:''}</div>`;
 function habList(top){
   const app=document.getElementById('app'),all=hb.cols;
@@ -1181,6 +1185,69 @@ document.addEventListener('change',e=>{
   if(e.target.id==='gld'){const g=gl.find(x=>x.id===gcur);if(g)glSwitch(g,e.target.value||e.target.dataset.d0)}
   else if(e.target.id==='hld'){const c=hb.cols.find(x=>x.id===hcur);if(c)habSwitch(c,e.target.value||e.target.dataset.d0)}
 });
+const colL=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+function xlsxBlob(rows,sheet,widths){
+  const enc=new TextEncoder();
+  const sd=rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{if(v==null||v==='')return'';const ref=colL(j)+(i+1);return typeof v==='number'?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>'}).join('')+'</row>').join('');
+  const cols=widths?'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>':'';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files=[
+    ['[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ['_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(sheet||'Sheet1')+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml',X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+cols+'<sheetData>'+sd+'</sheetData></worksheet>']
+  ].map(f=>({n:enc.encode(f[0]),d:enc.encode(f[1])}));
+  const T=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  const out=[],cd=[];let off=0;
+  const push=a=>{const u=a instanceof Uint8Array?a:new Uint8Array(a);out.push(u);off+=u.length};
+  files.forEach(f=>{
+    const c=crc(f.d),start=off;
+    push([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(f.d.length),...u32(f.d.length),...u16(f.n.length),...u16(0)]);
+    push(f.n);push(f.d);cd.push({f,c,start});
+  });
+  const cdStart=off;
+  cd.forEach(e=>{push([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(e.c),...u32(e.f.d.length),...u32(e.f.d.length),...u16(e.f.n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(e.start)]);push(e.f.n)});
+  const cdSize=off-cdStart;
+  push([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(cd.length),...u16(cd.length),...u32(cdSize),...u32(cdStart),...u16(0)]);
+  const all=new Uint8Array(off);let p=0;out.forEach(u=>{all.set(u,p);p+=u.length});
+  return all;
+}
+function gapsOf(c){const g=(c.gaps||[]).slice();if(c.closedPrev&&c.rec)g.push({a:c.closedPrev,b:c.rec});return g}
+const hbDash=(c,k,v)=>(c.closed&&k>c.closed)||(v==null&&((c.made&&k<c.made)||gapsOf(c).some(g=>k>=g.a&&k<g.b)));
+const habNotes=(cols,k)=>cols.filter(c=>(c.log||{})[k]).map(c=>c.name+': '+String(c.log[k]).replace(/\s+/g,' ')).join(' · ');
+function habXls(){
+  const y=hm.getFullYear(),mo=hm.getMonth(),n=new Date(y,mo+1,0).getDate(),cols=hb.cols.filter(c=>colIn(c,y,mo));
+  const ks=[];for(let i=1;i<=n;i++)ks.push(dk(new Date(y,mo,i)));
+  const hasN=ks.some(k=>habNotes(cols,k));
+  const rows=[['Date',...cols.map(c=>c.name+(c.type==='pct'?' (%)':'')),...(hasN?['Notes']:[])]];
+  ks.forEach(k=>{
+    const d=hb.data[k]||{};
+    rows.push([fd(k),...cols.map(c=>{const v=d[c.id];if(hbDash(c,k,v))return'–';if(v==null||v==='')return null;if(c.type==='bool')return 1;if(c.type==='num'||c.type==='pct')return +v||0;if(c.type==='range')return cellTxt(c,v);return String(v)}),...(hasN?[habNotes(cols,k)]:[])]);
+  });
+  rows.push(['Total',...cols.map(c=>{const vs=ks.map(k=>(hb.data[k]||{})[c.id]).filter(v=>v!=null&&v!=='');if(!vs.length)return null;if(c.type==='num')return vs.reduce((a,b)=>a+(+b||0),0);if(c.type==='pct')return Math.round(vs.reduce((a,b)=>a+(+b||0),0)/vs.length);return vs.length}),...(hasN?[null]:[])]);
+  return{rows,widths:[13,...cols.map(()=>16),...(hasN?[60]:[])],name:hm.toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
+}
+function habExport(){
+  try{
+    const r=habXls(),b=xlsxBlob(r.rows,r.name,r.widths),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download='mybook-habits-'+hm.getFullYear()+'-'+String(hm.getMonth()+1).padStart(2,'0')+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    toast('Excel file created.');
+  }catch(e){toast('Could not create the Excel file.')}
+}
+document.addEventListener('input',e=>{
+  const t=e.target;if(t.id!=='ni')return;
+  t.style.height='auto';t.style.height=Math.min(t.scrollHeight,Math.round(innerHeight*.4))+'px';
+});
+function taskNew(){
+  openMod(`<h3>New task</h3><textarea id="tnx" rows="3" placeholder="What do you need to do?"></textarea><label class="fl">Due date (optional)</label><input type="date" class="inp" id="tnd" data-clr="1" value="${dk()}"><div class="row"><button class="btn pp" data-a="tadd">Add task</button></div>`);
+  setTimeout(()=>document.getElementById('tnx').focus(),50);
+}
 setInterval(()=>{document.querySelectorAll('.live').forEach(el=>{el.textContent=clk(Date.now()-new Date(el.dataset.s))})},1000);
 const lpCancel=()=>{clearTimeout(lpT);lpT=null};
 document.addEventListener('pointerdown',e=>{
