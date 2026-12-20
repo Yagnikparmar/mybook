@@ -385,6 +385,7 @@ document.addEventListener('click',e=>{
   else if(a==='gimgadd'){document.getElementById('gimg').click()}
   else if(a==='gimgv'){lightbox(im[el.dataset.i])}
   else if(a==='gimgd'){const g=gl.find(x=>x.id===el.dataset.id);if(g){loadIm();g.imgs=(g.imgs||[]).filter(x=>x!==el.dataset.i);delete im[el.dataset.i];saveImgs();save();const s=document.getElementById('gim');if(s)s.outerHTML=gImgHtml(g);render()}}
+  else if(a==='hxls')habExport();
   else if(a==='tnew')taskNew();
   else if(a==='tadd'){const v=document.getElementById('tnx').value.trim();if(!v){toast('Write the task first.');return}addTask(v,document.getElementById('tnd').value||null);closeMod();toast('Task added')}
   else if(a==='hmv'){hmv=el.dataset.hmv;render()}
