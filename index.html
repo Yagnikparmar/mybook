@@ -275,8 +275,8 @@ function render(){
     sub.textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
     ttl.textContent='My To-Do';cnt.textContent=dn+' of '+act.length+' tasks done';
     bar.style.display='';bar.firstChild.style.width=(act.length?dn/act.length*100:0)+'%';
-    app.innerHTML=(groups(todos,today,true)||'<div class="empty">No tasks yet. Add your first one below.</div>')+
-     `<div class="add"><textarea id="ni" rows="1" placeholder="Add a task… (Enter for new line)"></textarea><button class="plus" data-a="add">+</button></div><div style="height:70px"></div><button class="fab" data-a="tnew" aria-label="Add task" style="background:var(--p)">+</button>`;
+    app.innerHTML=(groups(todos,today,true)||'<div class="empty">No tasks yet. Tap + to add your first one.</div>')+
+     `<div style="height:70px"></div><button class="fab" data-a="tnew" aria-label="Add task" style="background:var(--p)">+</button>`;
   }else if(tab==='hist'){if(!sel)sel=dk();
     hd.style.display='';sub.textContent='';ttl.textContent='History';cnt.textContent='Tap any day to view or add entries';bar.style.display='none';
     const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
@@ -327,8 +327,7 @@ document.addEventListener('click',e=>{
   else if(a==='rec'&&t){e.stopPropagation();t.closed=false;t.rec=dk();t.recAt=new Date().toISOString();save();closeMod();render()}
   else if(a==='clo'&&t){t.closed=true;t.clo=dk();t.cloAt=new Date().toISOString();t.rec=null;t.recAt=null;save();closeMod();render()}
   else if(a==='sv'&&t){const v=document.getElementById('et').value.trim();if(!v)todos=todos.filter(x=>x!==t);else{t.title=v;t.details=(document.getElementById('etd')||{value:t.details||''}).value.trim();tRead(t)}save();closeMod();render()}
-  else if(a==='add'){const i=document.getElementById('ni');addTask(i.value,dk())}
-  else if(a==='addday')addDayMod();
+    else if(a==='addday')addDayMod();
   else if(a==='sad'){addTask(document.getElementById('dt').value,sel,sel);closeMod()}
   else if(a==='pm'){month=new Date(month.getFullYear(),month.getMonth()-1,1);render()}
   else if(a==='nm'){month=new Date(month.getFullYear(),month.getMonth()+1,1);render()}
@@ -387,8 +386,8 @@ document.addEventListener('click',e=>{
   else if(a==='gimgd'){const g=gl.find(x=>x.id===el.dataset.id);if(g){loadIm();g.imgs=(g.imgs||[]).filter(x=>x!==el.dataset.i);delete im[el.dataset.i];saveImgs();save();const s=document.getElementById('gim');if(s)s.outerHTML=gImgHtml(g);render()}}
   else if(a==='hxls')habExport();
   else if(a==='tnew')taskNew();
-  else if(a==='tadd'){const v=document.getElementById('tnx').value.trim();if(!v){toast('Write the task first.');return}addTask(v,document.getElementById('tnd').value||null);closeMod();toast('Task added')}
-  else if(a==='hmv'){hmv=el.dataset.hmv;render()}
+  else if(a==='tadd'){const v=document.getElementById('tnx').value.trim();if(!v){toast('Write the task first.');return}const g=id=>document.getElementById(id).value||null,cr=g('tnc')||dk(),du=g('tnd'),ap=g('tna'),cm=g('tnm'),now=new Date().toISOString(),td=dk();todos.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:v,done:!!cm,closed:false,appr:ap,apprAt:ap===td?now:null,created:cr,createdAt:cr===td?now:null,due:du,comp:cm,compAt:cm===td?now:null,clo:null});save();closeMod();render();toast('Task added')}
+    else if(a==='hmv'){hmv=el.dataset.hmv;render()}
   else if(a==='hz'){hz=Math.min(1.6,Math.max(.4,Math.round((hz+(+el.dataset.z)*.15)*100)/100));try{localStorage.setItem('mybook.hz',hz)}catch(e){}render()}
   else if(a==='hfit')habFit();
   else if(a==='gv'){gv=el.dataset.gv;render()}
@@ -1246,9 +1245,15 @@ document.addEventListener('input',e=>{
   t.style.height='auto';t.style.height=Math.min(t.scrollHeight,Math.round(innerHeight*.4))+'px';
 });
 function taskNew(){
-  openMod(`<h3>New task</h3><textarea id="tnx" rows="3" placeholder="What do you need to do?"></textarea><label class="fl">Due date (optional)</label><input type="date" class="inp" id="tnd" data-clr="1" value="${dk()}"><div class="row"><button class="btn pp" data-a="tadd">Add task</button></div>`);
+  const f=(l,id,v,clr)=>`<div><label class="fl">${l}</label><input type="date" class="inp" id="${id}" value="${v||''}"${clr?' data-clr="1"':''}></div>`;
+  openMod(`<h3>New task</h3><textarea id="tnx" rows="3" placeholder="What do you need to do?"></textarea><div class="two">${f('Created on','tnc',dk())}${f('Due date','tnd',dk(),1)}${f('Approved on','tna','',1)}${f('Completed on','tnm','',1)}</div><div class="note">Approved is for tasks due in the future. Setting Completed marks the task as done.</div><div class="row"><button class="btn pp" data-a="tadd">Add task</button></div>`);
   setTimeout(()=>document.getElementById('tnx').focus(),50);
 }
+document.addEventListener('change',e=>{
+  const x=e.target;
+  if(x.id==='tnd'){const c=document.getElementById('tnc');if(c&&!c.dataset.man){c.dataset.auto='1';c.value=x.value&&x.value<dk()?x.value:dk();c.dispatchEvent(new Event('change',{bubbles:true}))}}
+  else if(x.id==='tnc'){if(x.dataset.auto)delete x.dataset.auto;else x.dataset.man='1'}
+});
 setInterval(()=>{document.querySelectorAll('.live').forEach(el=>{el.textContent=clk(Date.now()-new Date(el.dataset.s))})},1000);
 const lpCancel=()=>{clearTimeout(lpT);lpT=null};
 document.addEventListener('pointerdown',e=>{
@@ -1275,7 +1280,7 @@ document.addEventListener('touchmove',e=>{if(!sc)return;const dx=e.touches[0].cl
 document.addEventListener('touchend',e=>{if(!sc)return;const dx=e.changedTouches[0].clientX-sx,t=find(sc.dataset.id);sc.style.transform='';
   if(dx<-90&&t){if(t.title.trim()===''){todos=todos.filter(x=>x!==t)}else{t.closed=true;t.clo=dk();t.cloAt=new Date().toISOString();t.rec=null;t.recAt=null}save();render()}sc=null});
 render();
-try{const q=new URLSearchParams(location.search),tt=q.get('tab');if(tt&&TABS.some(x=>x[0]===tt)){tab=tt;render()}if(q.get('add')){const i=document.getElementById('ni');if(i)i.focus()}if(q.get('stop'))stopKey(q.get('stop'));}catch(e){}
+try{const q=new URLSearchParams(location.search),tt=q.get('tab');if(tt&&TABS.some(x=>x[0]===tt)){tab=tt;render()}if(q.get('add'))taskNew();if(q.get('stop'))stopKey(q.get('stop'));}catch(e){}
 try{history.replaceState({t:tab},'')}catch(e){}
 (window.requestIdleCallback||setTimeout)(()=>{loadIm();if(tab==='goals')render()});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
